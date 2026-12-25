@@ -41,7 +41,17 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_PHONE
             showSoftInputOnFocus = false
         }
-        goc.addView(edtSo, -1, -2)
+        val xoa = nut("x") {
+            val s = edtSo.text
+            if (s.isNotEmpty()) s.delete(s.length - 1, s.length)
+        }
+        xoa.setOnLongClickListener { edtSo.text.clear(); true }
+
+        // Ô nhập số và nút x nằm cùng một dòng
+        val dongSo = hang().apply { gravity = Gravity.CENTER_VERTICAL }
+        dongSo.addView(edtSo, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        dongSo.addView(xoa, android.widget.LinearLayout.LayoutParams(dp(64), dp(60)))
+        goc.addView(dongSo)
 
         for (dong in listOf("123", "456", "789", "*0#")) {
             val h = hang()
@@ -51,12 +61,6 @@ class MainActivity : Activity() {
 
         val duoi = hang()
         duoi.addView(nut("Gọi", XANH) { goi() }, deu(64))
-        val xoa = nut("Xoá") {
-            val s = edtSo.text
-            if (s.isNotEmpty()) s.delete(s.length - 1, s.length)
-        }
-        xoa.setOnLongClickListener { edtSo.text.clear(); true }
-        duoi.addView(xoa, deu(64))
         goc.addView(duoi)
 
         setContentView(goc)
