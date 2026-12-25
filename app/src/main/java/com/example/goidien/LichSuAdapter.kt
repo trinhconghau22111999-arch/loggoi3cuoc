@@ -39,9 +39,12 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
                 text = "$loai • ${thoiGian(c.luc)} • ${DateUtils.formatElapsedTime(c.giay)}"
                 textSize = 14f
                 setTextColor(CHU) // trắng trên nền đen, đậm trên nền trắng
-            }, LinearLayout.LayoutParams(-2, -2))
+            }, LinearLayout.LayoutParams(0, -2, 1f)) // chiếm hết phần trống để nút tin nhắn thẳng cột
             if (c.so.isNotEmpty()) {
-                addView(icon(R.drawable.ic_tin_nhan, "Nhắn tin") { ctx.nhanTin(c.so) })
+                addView(
+                    icon(R.drawable.ic_tin_nhan, "Nhắn tin") { ctx.nhanTin(c.so) },
+                    LinearLayout.LayoutParams(ctx.dp(48), -2).apply { marginEnd = ctx.dp(32) }
+                )
             }
         }
 
@@ -60,7 +63,7 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
             } else {
                 addView(dong(c.so.ifEmpty { "Số ẩn" }, 23f))
             }
-            addView(dong2)
+            addView(dong2, LinearLayout.LayoutParams(-1, -2))
         }
 
         return ctx.hang().apply {
