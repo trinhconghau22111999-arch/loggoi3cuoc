@@ -62,6 +62,7 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
 
     private fun icon(hinh: Int, moTa: String, bam: () -> Unit) = ImageButton(ctx).apply {
         setImageResource(hinh)
+        setColorFilter(NEON)
         contentDescription = moTa
         background = null
         isFocusable = false // để bấm vào dòng vẫn điền số

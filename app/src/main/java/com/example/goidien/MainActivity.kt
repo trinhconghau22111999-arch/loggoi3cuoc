@@ -45,6 +45,7 @@ class MainActivity : Activity() {
 
     private lateinit var edtSo: EditText
     private var simDaVe = listOf<PhoneAccountHandle>()
+    private var daDungMa = 0
     private var vuaGoi = false // đã bấm gọi, xoá số khi rời màn hình này
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
@@ -66,6 +67,8 @@ class MainActivity : Activity() {
     private lateinit var tenDanhBa: TextView // thế chỗ vungLichSu khi đang nhập số
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        apGiaoDien()
+        daDungMa = maGiaoDien()
         super.onCreate(savedInstanceState)
         val goc = cot().apply {
             setPadding(dp(12), dp(12), dp(12), dp(12))
@@ -78,6 +81,7 @@ class MainActivity : Activity() {
         }
         val banhRang = ImageButton(this).apply {
             setImageResource(R.drawable.ic_banh_rang)
+            setColorFilter(NEON)
             contentDescription = "Cài đặt"
             background = khungNeon(NEON, NEN_PHIM)
             setOnClickListener { startActivity(Intent(this@MainActivity, CaiDatActivity::class.java)) }
@@ -154,7 +158,7 @@ class MainActivity : Activity() {
         // Nút x nằm ngay trong ô nhập số, không có nền
         xoa.background = null
         xoa.stateListAnimator = null
-        xoa.setTextColor(Color.rgb(0, 172, 193))
+        xoa.setTextColor(if (mauDaChon == 0) Color.rgb(0, 172, 193) else NEON)
         xoa.textSize = 24f
         // chừa hai bên bằng nhau để số vẫn ở giữa và không đè lên nút x
         edtSo.setPadding(dp(56), edtSo.paddingTop, dp(56), edtSo.paddingBottom)
@@ -234,6 +238,10 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        if (daDungMa != maGiaoDien()) {
+            recreate() // vừa đổi nền hoặc màu trong Cài đặt
+            return
+        }
         veNutGoi()
         taiLichSu()
         danhBa.tai()

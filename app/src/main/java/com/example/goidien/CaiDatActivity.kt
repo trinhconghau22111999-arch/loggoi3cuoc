@@ -1,6 +1,8 @@
 package com.example.goidien
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.widget.LinearLayout
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -30,6 +32,7 @@ class CaiDatActivity : Activity() {
     private val banDangDung by lazy { packageManager.getPackageInfo(packageName, 0).longVersionCode }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        apGiaoDien()
         super.onCreate(savedInstanceState)
         val goc = cot().apply { setPadding(dp(16), dp(24), dp(16), dp(24)) }
         goc.addView(chu("Cài đặt", 26f).apply { kieuTieuDe() }, -1, -2)
@@ -39,11 +42,29 @@ class CaiDatActivity : Activity() {
 
         nutCapNhat = nut("Cập nhật", XANH) { capNhat() }
         goc.addView(nutCapNhat, -1, dp(60))
+
+        fun khoang() = LinearLayout.LayoutParams(-1, dp(60)).apply { topMargin = dp(16) }
+        goc.addView(nut(if (nenTrang) "Nền: Trắng" else "Nền: Đen") {
+            nenTrang = !nenTrang
+            recreate()
+        }, khoang())
+        goc.addView(nut("Đổi màu: ${CAC_MAU[mauDaChon].ten}") { chonMau() }, khoang())
         setContentView(goc)
         kiemTra()
     }
 
-    private fun mo(url: String): InputStream {
+    private fun chonMau() {
+        AlertDialog.Builder(this)
+            .setTitle("Đổi màu")
+            .setSingleChoiceItems(CAC_MAU.map { it.ten }.toTypedArray(), mauDaChon) { hop, i ->
+                mauDaChon = i
+                hop.dismiss()
+                recreate()
+            }
+            .show()
+    }
+
+    private fun tai(url: String): InputStream {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15000
         c.readTimeout = 30000
@@ -109,7 +130,7 @@ class CaiDatActivity : Activity() {
                 ma = cai.createSession(p)
                 cai.openSession(ma).use { phien ->
                     phien.openWrite("app.apk", 0, -1).use { ra ->
-                        mo(link).use { it.copyTo(ra) }
+                        tai(link).use { it.copyTo(ra) }
                         phien.fsync(ra)
                     }
                     val co = PendingIntent.FLAG_UPDATE_CURRENT or

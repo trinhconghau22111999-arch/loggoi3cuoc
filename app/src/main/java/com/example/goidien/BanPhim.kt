@@ -19,14 +19,14 @@ private val chuPhu = mapOf(
 /** Một phím: số to, chữ nhỏ bên dưới, không có nền. Giữ phím 0 để gõ dấu +. */
 fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
     gravity = Gravity.CENTER_HORIZONTAL
-    background = khungNeon(Color.argb(150, 0, 229, 255), NEN_PHIM, 14)
+    background = khungNeon(mo(NEON, 150), NEN_PHIM, 14)
     setPadding(0, dp(1), 0, 0)
     contentDescription = so.toString()
 
     addView(TextView(context).apply {
         text = so.toString()
         textSize = if (so == '*') 40f else 30f
-        setTextColor(Color.WHITE)
+        setTextColor(CHU)
         typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
         setShadowLayer(14f, 0f, 0f, NEON)
         includeFontPadding = false
@@ -34,7 +34,7 @@ fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
     }, LinearLayout.LayoutParams(-1, dp(38)))
 
     if (so == '1') {
-        addView(ImageView(context).apply { setImageResource(R.drawable.ic_hop_thu) },
+        addView(ImageView(context).apply { setImageResource(R.drawable.ic_hop_thu); setColorFilter(NEON) },
             LinearLayout.LayoutParams(dp(20), dp(16)))
     } else {
         addView(TextView(context).apply {
@@ -64,7 +64,11 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
             ColorStateList.valueOf(Color.argb(70, 255, 255, 255)),
             GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                if (i == 0) intArrayOf(Color.rgb(0, 200, 83), mau) else intArrayOf(Color.rgb(0, 137, 123), mau)
+                if (context.mauDaChon == 0) {
+                    intArrayOf(if (i == 0) Color.rgb(0, 200, 83) else Color.rgb(0, 137, 123), mau)
+                } else {
+                    intArrayOf(toi(mau, 1.0f), toi(mau, 0.75f))
+                }
             ), null
         )
         contentDescription = if (soSim >= 2) "Gọi SIM ${i + 1}" else "Gọi"
@@ -80,6 +84,8 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
         setOnClickListener { goi(i) }
     }
 
-    addView(nua(0, Color.rgb(0, 184, 212)), LinearLayout.LayoutParams(0, -1, 7f))
-    if (soSim >= 2) addView(nua(1, Color.rgb(0, 96, 110)), LinearLayout.LayoutParams(0, -1, 5f))
+    val chinh = CAC_MAU[mauDaChon].nenDen
+    val macDinh = mauDaChon == 0
+    addView(nua(0, if (macDinh) Color.rgb(0, 184, 212) else toi(chinh, 0.85f)), LinearLayout.LayoutParams(0, -1, 7f))
+    if (soSim >= 2) addView(nua(1, if (macDinh) Color.rgb(0, 96, 110) else toi(chinh, 0.55f)), LinearLayout.LayoutParams(0, -1, 5f))
 }

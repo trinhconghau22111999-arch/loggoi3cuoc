@@ -6,4 +6,32 @@
         <item name="android:navigationBarColor">@color/nen</item>
         <item name="android:colorAccent">#00E5FF</item>
     </style>
+    <style name="GiaoDienSang" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:statusBarColor">@android:color/white</item>
+        <item name="android:navigationBarColor">@android:color/white</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="MauMacDinh">
+        <item name="android:colorAccent">#00E5FF</item>
+    </style>
+    <style name="MauXanhDuong">
+        <item name="android:colorAccent">#448AFF</item>
+    </style>
+    <style name="MauVang">
+        <item name="android:colorAccent">#FFC400</item>
+    </style>
+    <style name="MauHong">
+        <item name="android:colorAccent">#FF5CA0</item>
+    </style>
+    <style name="MauCam">
+        <item name="android:colorAccent">#FF9100</item>
+    </style>
+    <style name="MauTim">
+        <item name="android:colorAccent">#C77DFF</item>
+    </style>
+    <style name="MauNau">
+        <item name="android:colorAccent">#BC8C6E</item>
+    </style>
 </resources>

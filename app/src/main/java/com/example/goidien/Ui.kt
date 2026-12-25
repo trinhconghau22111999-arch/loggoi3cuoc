@@ -34,7 +34,7 @@ fun Context.nut(nhan: String, mau: Int? = null, bam: () -> Unit) = Button(this).
     } else {
         background = khungNeon(NEON, NEN_PHIM)
     }
-    setTextColor(Color.WHITE)
+    setTextColor(CHU)
     stateListAnimator = null
     setOnClickListener { bam() }
 }
@@ -44,10 +44,11 @@ fun Context.deu(cao: Int) = LinearLayout.LayoutParams(0, dp(cao), 1f).apply {
     setMargins(dp(4), dp(4), dp(4), dp(4))
 }
 
-val NEN = Color.rgb(11, 15, 26)
-val NEN_PHIM = Color.rgb(20, 27, 45)
-val NEON = Color.rgb(0, 229, 255)
-val TIM = Color.rgb(213, 0, 249)
+// Đổi theo cài đặt, xem GiaoDien.kt
+var NEN = Color.rgb(11, 15, 26)
+var NEN_PHIM = Color.rgb(20, 27, 45)
+var NEON = Color.rgb(0, 229, 255)
+var CHU = Color.WHITE
 val XANH = Color.rgb(0, 230, 118)
 val DO = Color.rgb(255, 61, 90)
 
@@ -58,7 +59,7 @@ fun Context.khungNeon(vien: Int, nen: Int, bo: Int = 12): Drawable {
         cornerRadius = dp(bo).toFloat()
         setStroke(dp(1), vien)
     }
-    return RippleDrawable(ColorStateList.valueOf(Color.argb(110, 0, 229, 255)), hinh, null)
+    return RippleDrawable(ColorStateList.valueOf(mo(NEON, 110)), hinh, null)
 }
 
 /** Tiêu đề kiểu game: chữ in hoa, đậm, có hào quang. */

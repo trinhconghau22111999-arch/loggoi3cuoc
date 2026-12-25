@@ -27,6 +27,7 @@ class ChiTietActivity : Activity() {
     private val xam = Color.rgb(140, 140, 140)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        apGiaoDien()
         super.onCreate(savedInstanceState)
         so = intent.getStringExtra("so") ?: return finish()
         goc = cot().apply { setPadding(dp(16), dp(16), dp(16), dp(16)) }
@@ -46,7 +47,7 @@ class ChiTietActivity : Activity() {
         goc.removeAllViews()
         goc.addView(dong(so, 26f, NEON))
 
-        the().addView(dong("Tạo liên hệ mới", 18f, Color.WHITE).apply {
+        the().addView(dong("Tạo liên hệ mới", 18f, CHU).apply {
             setOnClickListener { taoLienHe() }
         })
 
@@ -73,7 +74,7 @@ class ChiTietActivity : Activity() {
             khung.addView(hang().apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(cot().apply {
-                    addView(dong(thoiGian(c.luc), 18f, Color.WHITE).apply { setPadding(dp(8), dp(8), dp(8), 0) })
+                    addView(dong(thoiGian(c.luc), 18f, CHU).apply { setPadding(dp(8), dp(8), dp(8), 0) })
                     val muiTen = if (c.loai == CallLog.Calls.OUTGOING_TYPE) "↗" else "↙"
                     addView(dong("📞$muiTen ${c.so}", 14f, xam).apply { setPadding(dp(8), 0, dp(8), dp(8)) })
                 }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -104,7 +105,7 @@ class ChiTietActivity : Activity() {
     /** Khung trắng bo góc, thêm vào cuối trang. */
     private fun the(): LinearLayout {
         val t = cot().apply {
-            background = khungNeon(Color.argb(120, 0, 229, 255), NEN_PHIM, 20)
+            background = khungNeon(mo(NEON, 120), NEN_PHIM, 20)
             setPadding(dp(12), dp(6), dp(12), dp(6))
         }
         goc.addView(t, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
