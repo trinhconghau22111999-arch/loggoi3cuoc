@@ -150,7 +150,7 @@ object ThoiGianGoi {
         Handler(Looper.getMainLooper()).post { Toast.makeText(ctx, s, Toast.LENGTH_LONG).show() }
     }
 
-    /** Khi bắt đầu cuộc gọi mới: nếu 14s do tự động đặt thì khôi phục. */
+    /** Khi người dùng bấm gọi lần kế (chế độ đang bật): khôi phục 14s tự động về thời lượng gốc. */
     fun tuDongKhoiPhuc(ctx: Context) {
         // Chỉ khi « Gọi 3 cuộc 3 » đang bật: chế độ này quyết định trạng thái 14s
         if (!ctx.goiBaCuoc3 || !dangApDung(ctx)) return

@@ -418,6 +418,8 @@ class MainActivity : Activity() {
             xinQuyen()
             return
         }
+        // Bấm gọi lần kế: tắt 14s tự động (nếu đang bật) trước khi gọi
+        thread { ThoiGianGoi.tuDongKhoiPhuc(applicationContext) }
         // Chỉ tự gọi lại với số điện thoại thường, không lặp số khẩn cấp hay tổng đài ngắn
         if ((goiBaCuoc || goiBaCuoc2 || goiBaCuoc3) && so.count { it.isDigit() } >= 9 && so.none { it == '*' || it == '#' }) {
             GoiLai.dung()

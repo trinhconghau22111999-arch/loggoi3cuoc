@@ -45,8 +45,6 @@ class CuocGoiService : InCallService() {
         dichVu = this
         luotCuoc++
         thoiDiemCuoc = System.currentTimeMillis()
-        val app = applicationContext
-        Thread { ThoiGianGoi.tuDongKhoiPhuc(app) }.start() // cuộc mới bắt đầu thì tắt 14s tự động
         cuocGoi = call
         call.registerCallback(theoDoi)
         GoiLai.themCuoc(call)
