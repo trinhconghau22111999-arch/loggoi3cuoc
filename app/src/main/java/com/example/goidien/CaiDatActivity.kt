@@ -24,7 +24,6 @@ private const val VIEC_CAI = "com.example.goidien.KET_QUA_CAI"
 class CaiDatActivity : Activity() {
 
     private lateinit var trangThai: TextView
-    private lateinit var moiNhat: TextView
     private lateinit var nutCapNhat: Button
     private var linkApk: String? = null
 
@@ -35,17 +34,11 @@ class CaiDatActivity : Activity() {
         val goc = cot().apply { setPadding(dp(16), dp(24), dp(16), dp(24)) }
         goc.addView(chu("Cài đặt", 26f).apply { kieuTieuDe() }, -1, -2)
         goc.addView(chu("Phiên bản đang dùng: $banDangDung", 18f), -1, -2)
-        moiNhat = chu("", 18f)
-        goc.addView(moiNhat, -1, -2)
         trangThai = chu("", 15f).apply { setTextColor(NEON) }
         goc.addView(trangThai, -1, -2)
 
         nutCapNhat = nut("Cập nhật", XANH) { capNhat() }
         goc.addView(nutCapNhat, -1, dp(60))
-        goc.addView(nut("Kiểm tra lại") { kiemTra() }, -1, dp(56))
-        goc.addView(nut("Mở trang tải về") {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(TRANG_TAI)))
-        }, -1, dp(56))
         setContentView(goc)
         kiemTra()
     }
@@ -79,13 +72,11 @@ class CaiDatActivity : Activity() {
     private fun kiemTra() {
         linkApk = null
         choCapNhat(false)
-        moiNhat.text = "Phiên bản cao nhất: …"
         trangThai.text = "Đang kiểm tra…"
         thread {
             try {
                 val so = soMoiNhat()
                 runOnUiThread {
-                    moiNhat.text = "Phiên bản cao nhất: $so"
                     if (so > banDangDung) {
                         linkApk = LINK_APK
                         choCapNhat(true)
