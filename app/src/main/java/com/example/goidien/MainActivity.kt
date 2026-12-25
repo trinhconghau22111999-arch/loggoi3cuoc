@@ -419,18 +419,21 @@ class MainActivity : Activity() {
             return
         }
         // Chỉ tự gọi lại với số điện thoại thường, không lặp số khẩn cấp hay tổng đài ngắn
-        if ((goiBaCuoc || goiBaCuoc2) && so.count { it.isDigit() } >= 9 && so.none { it == '*' || it == '#' }) {
-            if (goiBaCuoc2) {
-                GoiLai.dung()
-                GoiLai2.batDau(this, so, sim)
-            } else {
-                GoiLai2.dung()
-                GoiLai.batDau(this, so, sim)
+        if ((goiBaCuoc || goiBaCuoc2 || goiBaCuoc3) && so.count { it.isDigit() } >= 9 && so.none { it == '*' || it == '#' }) {
+            GoiLai.dung()
+            GoiLai2.dung()
+            GoiLai3.dung()
+            when {
+                goiBaCuoc3 -> GoiLai3.batDau(this, so, sim)
+                goiBaCuoc2 -> GoiLai2.batDau(this, so, sim)
+                else -> GoiLai.batDau(this, so, sim)
             }
             vuaGoi = true
             return
         }
         GoiLai.dung()
+        GoiLai2.dung()
+        GoiLai3.dung()
         val tuyChon = Bundle()
         if (sim != null) tuyChon.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, sim)
         getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", so, null), tuyChon)

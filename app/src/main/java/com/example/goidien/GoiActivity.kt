@@ -83,7 +83,7 @@ class GoiActivity : Activity() {
     private fun ve() {
         val call = CuocGoiService.cuocGoi
         if (call == null) {
-            if (GoiLai.dangCho || GoiLai2.dangCho) return veCho()
+            if (GoiLai.dangCho || GoiLai2.dangCho || GoiLai3.dangCho) return veCho()
             finish()
             return
         }
@@ -299,22 +299,32 @@ class GoiActivity : Activity() {
         goc.removeAllViews()
         goc.background = NenMo()
         goc.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
-        val soCuoc = (if (GoiLai2.dangChay) GoiLai2.lan else GoiLai.lan) + 1
-        val tongCuoc = if (GoiLai2.dangChay) GoiLai2.TONG else GoiLai.TONG
+        val soCuoc = (when {
+            GoiLai3.dangChay -> GoiLai3.lan
+            GoiLai2.dangChay -> GoiLai2.lan
+            else -> GoiLai.lan
+        }) + 1
+        val tongCuoc = when {
+            GoiLai3.dangChay -> GoiLai3.TONG
+            GoiLai2.dangChay -> GoiLai2.TONG
+            else -> GoiLai.TONG
+        }
         goc.addView(chuGoi("Không bắt máy. Đang gọi cuộc $soCuoc/$tongCuoc…", 20f), -1, -2)
         goc.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
         goc.addView(hangNut(tron(R.drawable.ic_ket_thuc, "Dừng gọi", nen = DO) {
             GoiLai.dung()
             GoiLai2.dung()
+            GoiLai3.dung()
             finish()
         }))
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (GoiLai.dangCho || GoiLai2.dangCho) {
+        if (GoiLai.dangCho || GoiLai2.dangCho || GoiLai3.dangCho) {
             GoiLai.dung()
             GoiLai2.dung()
+            GoiLai3.dung()
         }
         super.onBackPressed()
     }
@@ -331,6 +341,7 @@ class GoiActivity : Activity() {
             }, LinearLayout.LayoutParams(-2, -2))
         } else {
             val dem = when {
+                GoiLai3.dangChay -> "Cuộc ${GoiLai3.lan}/${GoiLai3.TONG} • "
                 GoiLai2.dangChay -> "Cuộc ${GoiLai2.lan}/${GoiLai2.TONG} • "
                 GoiLai.dangChay -> "Cuộc ${GoiLai.lan}/${GoiLai.TONG} • "
                 else -> ""

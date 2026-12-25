@@ -32,6 +32,7 @@ class CuocGoiService : InCallService() {
         override fun onStateChanged(call: Call, state: Int) {
             GoiLai.doiTrangThai(call, state)
             GoiLai2.doiTrangThai(call, state)
+            GoiLai3.doiTrangThai(call, state)
             if (state != Call.STATE_RINGING) baoHieu()
             veThanh()
             capNhat?.invoke()
@@ -44,6 +45,7 @@ class CuocGoiService : InCallService() {
         call.registerCallback(theoDoi)
         GoiLai.themCuoc(call)
         GoiLai2.themCuoc(call)
+        GoiLai3.themCuoc(call)
         baoHieu()
         startActivity(manHinh().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         capNhat?.invoke()
@@ -53,6 +55,7 @@ class CuocGoiService : InCallService() {
         call.unregisterCallback(theoDoi)
         GoiLai.boCuoc(call)
         GoiLai2.boCuoc(call)
+        GoiLai3.boCuoc(call)
         cuocGoi = calls.lastOrNull()
         if (cuocGoi == null) getSystemService(NotificationManager::class.java).cancel(1)
         veThanh()

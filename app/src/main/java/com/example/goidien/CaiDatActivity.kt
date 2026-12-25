@@ -56,14 +56,21 @@ class CaiDatActivity : Activity() {
         goc.addView(
             nut(if (goiBaCuoc) "Gọi 3 cuộc: Bật" else "Gọi 3 cuộc: Tắt", if (goiBaCuoc) DO else null) {
                 goiBaCuoc = !goiBaCuoc
-                if (goiBaCuoc) goiBaCuoc2 = false
+                if (goiBaCuoc) { goiBaCuoc2 = false; goiBaCuoc3 = false }
                 recreate()
             }, khoang()
         )
         goc.addView(
             nut(if (goiBaCuoc2) "Gọi 3 cuộc 2: Bật" else "Gọi 3 cuộc 2: Tắt", if (goiBaCuoc2) DO else null) {
                 goiBaCuoc2 = !goiBaCuoc2
-                if (goiBaCuoc2) goiBaCuoc = false
+                if (goiBaCuoc2) { goiBaCuoc = false; goiBaCuoc3 = false }
+                recreate()
+            }, khoang()
+        )
+        goc.addView(
+            nut(if (goiBaCuoc3) "Gọi 3 cuộc 3: Bật" else "Gọi 3 cuộc 3: Tắt", if (goiBaCuoc3) DO else null) {
+                goiBaCuoc3 = !goiBaCuoc3
+                if (goiBaCuoc3) { goiBaCuoc = false; goiBaCuoc2 = false }
                 recreate()
             }, khoang()
         )
