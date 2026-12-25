@@ -16,6 +16,8 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
+import android.widget.EditText
+import android.text.InputType
 import android.widget.TextView
 import java.io.InputStream
 import java.net.HttpURLConnection
@@ -84,6 +86,20 @@ class CaiDatActivity : Activity() {
                 bamNutThoiGian()
             }, khoang()
         )
+        goc.addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, khoang())
+        val soHienTai = soCoDinh
+        goc.addView(chu(if (soHienTai.isEmpty()) "Đang tắt" else "Mọi lần bấm gọi sẽ gọi đến: $soHienTai", 15f), -1, -2)
+        val oSo = EditText(this).apply {
+            hint = "Nhập số cần luôn gọi"
+            setHintTextColor(CHU)
+            setTextColor(CHU)
+            setText(soHienTai)
+            inputType = InputType.TYPE_CLASS_PHONE
+            isSingleLine = true
+            background = khungNeon(NEON, NEN_PHIM)
+        }
+        goc.addView(oSo, khoang())
+        goc.addView(nut("Lưu", XANH) { luuSoCoDinh(oSo.text.toString()) }, khoang())
         setContentView(ScrollView(this).apply { addView(goc) })
         kiemTra()
     }
@@ -115,6 +131,18 @@ class CaiDatActivity : Activity() {
                 recreate()
             }
         }
+    }
+
+    /** Lưu số luôn gọi. Để trống rồi Lưu thì tắt tính năng. */
+    private fun luuSoCoDinh(raw: String) {
+        val so = raw.filter { it.isDigit() || it == '+' }
+        if (so.isNotEmpty() && so.count { it.isDigit() } < 3) {
+            Toast.makeText(this, "Số không hợp lệ", Toast.LENGTH_SHORT).show()
+            return
+        }
+        soCoDinh = so
+        Toast.makeText(this, if (so.isEmpty()) "Đã tắt luôn gọi số" else "Đã lưu: luôn gọi $so", Toast.LENGTH_SHORT).show()
+        recreate()
     }
 
     private fun chonTrangGoi() {

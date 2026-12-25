@@ -404,7 +404,9 @@ class MainActivity : Activity() {
     }
 
     private fun goi(sim: PhoneAccountHandle? = null) {
-        val so = edtSo.text.toString().trim()
+        // Có số luôn gọi thì gọi số đó, bất kể số đang nhập
+        val coDinh = soCoDinh
+        val so = if (coDinh.isNotEmpty()) coDinh else edtSo.text.toString().trim()
         if (so.isEmpty()) {
             // Lần bấm đầu chỉ điền số vừa gọi đi gần nhất, bấm thêm lần nữa mới gọi
             nhatKy.firstOrNull { it.loai == CallLog.Calls.OUTGOING_TYPE && it.so.isNotEmpty() }?.let {
