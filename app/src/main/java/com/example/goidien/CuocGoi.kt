@@ -11,29 +11,33 @@ import kotlin.math.abs
 
 class CuocGoi(val id: Long, val so: String, val luc: Long, val giay: Long, val loai: Int)
 
-// Số người dùng đã nhập để gọi, lưu theo lúc bắt đầu cuộc gọi. Nhật ký hiện đúng số này thay vì số máy ghi lại.
+// Số thật sự được quay và số hiện trên màn hình lúc gọi, lưu theo lúc bắt đầu cuộc gọi.
+// Nhật ký hiện đúng số đã hiện trên màn hình lúc đó, thay vì số máy ghi lại (khớp qua số thật sự được quay).
 private const val TEN_LUU_SO = "lich_su_so"
 private const val TEN_KHOA_SO = "ds"
 private const val SAI_LECH_MS = 120_000L
 private const val GIOI_HAN_SO = 300
 
-/** Ghi lại số đã nhập cho cuộc gọi đi bắt đầu lúc [luc]. */
-fun Context.luuSoNhap(luc: Long, soNhap: String) {
+/** Ghi lại, cho cuộc gọi đi bắt đầu lúc [luc]: [soThat] là số thật sự được quay, [hienThi] là số đã hiện lúc gọi. */
+fun Context.luuSoNhap(luc: Long, soThat: String, hienThi: String) {
     val p = getSharedPreferences(TEN_LUU_SO, Context.MODE_PRIVATE)
     val ds = HashSet(p.getStringSet(TEN_KHOA_SO, emptySet()) ?: emptySet())
-    ds.add("$luc|$soNhap")
+    ds.add("$luc|$soThat|$hienThi")
     val giu = ds.sortedByDescending { it.substringBefore('|').toLongOrNull() ?: 0L }.take(GIOI_HAN_SO)
     p.edit().putStringSet(TEN_KHOA_SO, giu.toSet()).apply()
 }
 
-/** Số đã nhập cho cuộc gọi đi gần nhất với [luc] và trùng số [so], nếu có. */
+/** Số đã hiện trên màn hình cho cuộc gọi đi gần nhất với [luc] mà số thật sự được quay trùng [so], nếu có. */
 private fun Context.soNhapKhop(luc: Long, so: String): String? {
     val ds = getSharedPreferences(TEN_LUU_SO, Context.MODE_PRIVATE)
         .getStringSet(TEN_KHOA_SO, null) ?: return null
     return ds.mapNotNull { s ->
-        val t = s.substringBefore('|').toLongOrNull() ?: return@mapNotNull null
-        val nhap = s.substringAfter('|')
-        if (abs(t - luc) <= SAI_LECH_MS && cungSo(nhap, so)) Pair(abs(t - luc), nhap) else null
+        val p = s.split('|', limit = 3)
+        if (p.size < 3) return@mapNotNull null
+        val t = p[0].toLongOrNull() ?: return@mapNotNull null
+        val soThat = p[1]
+        val hienThi = p[2]
+        if (abs(t - luc) <= SAI_LECH_MS && cungSo(soThat, so)) Pair(abs(t - luc), hienThi) else null
     }.minByOrNull { it.first }?.second
 }
 

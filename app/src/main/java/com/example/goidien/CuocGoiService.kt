@@ -69,9 +69,9 @@ class CuocGoiService : InCallService() {
             // Mỗi lần bấm gọi chỉ gắn cho một cuộc, quá 30 giây thì bỏ
             if (choGan && SystemClock.elapsedRealtime() - lucBam < 30_000L) soCuaCuoc[call] = soHienThi
             choGan = false
-            val nhap = soDaGoi
-            if (nhap.isNotEmpty() && cungSo(call.details.handle?.schemeSpecificPart.orEmpty(), nhap)) {
-                luuSoNhap(thoiDiemCuoc, nhap)
+            val soThat = soDaGoi
+            if (soThat.isNotEmpty() && cungSo(call.details.handle?.schemeSpecificPart.orEmpty(), soThat)) {
+                luuSoNhap(thoiDiemCuoc, soThat, soHienThi)
             }
         }
         call.registerCallback(theoDoi)
