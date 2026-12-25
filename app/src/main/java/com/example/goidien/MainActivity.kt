@@ -13,6 +13,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.provider.CallLog
+import android.provider.ContactsContract.PhoneLookup
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.TextView
@@ -56,6 +57,8 @@ class MainActivity : Activity() {
     private lateinit var hangGoi: android.widget.LinearLayout
     private lateinit var trang: ViewPager
     private lateinit var danhBa: DanhBa
+    private lateinit var vungLichSu: android.widget.LinearLayout // ô tìm, hai tab và danh sách
+    private lateinit var tenDanhBa: TextView // thế chỗ vungLichSu khi đang nhập số
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,6 +83,7 @@ class MainActivity : Activity() {
             addView(banhRang, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)))
         }, -1, -2)
 
+        vungLichSu = cot()
         oTimSo = EditText(this).apply {
             hint = "Tìm số"
             textSize = 18f
@@ -87,11 +91,11 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_PHONE
             showSoftInputOnFocus = false // gõ bằng bàn phím số của app
         }
-        goc.addView(oTimSo, -1, -2)
+        vungLichSu.addView(oTimSo, -1, -2)
 
         tabGanDay = chu("Gần đây", 17f).apply { setOnClickListener { chonTab(false) } }
         tabGoiNho = chu("Cuộc gọi nhỡ", 17f).apply { setOnClickListener { chonTab(true) } }
-        goc.addView(hang().apply {
+        vungLichSu.addView(hang().apply {
             addView(tabGanDay, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
             addView(tabGoiNho, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         }, -1, -2)
@@ -117,9 +121,16 @@ class MainActivity : Activity() {
             edtSo.setSelection(edtSo.text.length)
             thoiTim()
         }
-        goc.addView(lichSu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        vungLichSu.addView(lichSu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         khongCo = chu("Không có cuộc gọi nào", 16f)
-        goc.addView(khongCo, -1, -2)
+        vungLichSu.addView(khongCo, -1, -2)
+        goc.addView(vungLichSu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        tenDanhBa = chu("", 32f).apply {
+            gravity = Gravity.CENTER
+            setTextColor(NEON)
+            visibility = View.GONE
+        }
+        goc.addView(tenDanhBa, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         banPhim = cot()
 
         edtSo = EditText(this).apply {
@@ -164,6 +175,11 @@ class MainActivity : Activity() {
         })
         chonTab(false)
         veNutGoi()
+        edtSo.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) = hienTenDanhBa()
+        })
 
         danhBa = DanhBa(this) { so ->
             edtSo.setText(so)
@@ -207,6 +223,7 @@ class MainActivity : Activity() {
         veNutGoi()
         taiLichSu()
         danhBa.tai()
+        hienTenDanhBa() // danh bạ có thể vừa được sửa
     }
 
     /** Nhận số từ app khác: link tel:, nút Chia sẻ, hoặc menu bôi đen văn bản. */
@@ -276,9 +293,30 @@ class MainActivity : Activity() {
         veNutGoi()
         taiLichSu()
         danhBa.tai()
+        hienTenDanhBa()
     }
 
     // ---- Gọi và lịch sử ----
+
+    /** Đang nhập số: ẩn lịch sử, hiện tên lưu trong danh bạ (không có thì để trống). */
+    private fun hienTenDanhBa() {
+        val so = edtSo.text.toString().trim()
+        val dangNhap = so.isNotEmpty()
+        if (dangNhap && oTimSo.hasFocus()) thoiTim()
+        vungLichSu.visibility = if (dangNhap) View.GONE else View.VISIBLE
+        tenDanhBa.visibility = if (dangNhap) View.VISIBLE else View.GONE
+        tenDanhBa.text = if (dangNhap) timTen(so) else ""
+    }
+
+    private fun timTen(so: String): String {
+        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return ""
+        val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(so))
+        val ten = linkedSetOf<String>() // một số có thể lưu dưới nhiều tên
+        contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)?.use { c ->
+            while (c.moveToNext()) c.getString(0)?.let { ten.add(it) }
+        }
+        return ten.joinToString("\n")
+    }
 
     /** Danh sách SIM gọi được; rỗng nếu chưa có quyền đọc trạng thái máy. */
     private fun dsSim(): List<PhoneAccountHandle> {
