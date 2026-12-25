@@ -6,7 +6,12 @@ import android.content.pm.PackageManager
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.text.Editable
 import android.text.InputType
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.TextWatcher
+import android.text.style.AbsoluteSizeSpan
+import android.view.View
+import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -96,7 +101,19 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         dangHien = tatCa.filter {
             it.tenTim.contains(tu) || (so.isNotEmpty() && it.soTim.contains(so))
         }
-        ds.adapter = ArrayAdapter(ctx, android.R.layout.simple_list_item_1, dangHien.map { "${it.ten}\n${it.so}" })
+        // Tên chữ to hơn số, mỗi liên hệ cách nhau rộng hơn
+        val dong = dangHien.map {
+            SpannableString("${it.ten}\n${it.so}").apply {
+                setSpan(AbsoluteSizeSpan(21, true), 0, it.ten.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(AbsoluteSizeSpan(16, true), it.ten.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        ds.adapter = object : ArrayAdapter<SpannableString>(ctx, android.R.layout.simple_list_item_1, dong) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                super.getView(position, convertView, parent).apply {
+                    setPadding(paddingLeft, ctx.dp(18), paddingRight, ctx.dp(18))
+                }
+        }
         trong.text = "Không có liên hệ nào"
         trong.visibility = if (dangHien.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
     }
