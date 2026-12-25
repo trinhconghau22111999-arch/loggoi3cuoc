@@ -67,6 +67,8 @@ class MainActivity : Activity() {
     private lateinit var vungLichSu: android.widget.LinearLayout // ô tìm, hai tab và danh sách
     private lateinit var vungTraCuu: android.widget.LinearLayout // thế chỗ lịch sử khi đang nhập số
     private lateinit var tieuDeTraCuu: TextView
+    private lateinit var dsTraCuu: ListView
+    private lateinit var vungKhongCo: android.widget.LinearLayout // số đang gõ chưa có trong danh bạ
     private lateinit var boTraCuu: TraCuuAdapter
     private lateinit var hangTieuDe: android.widget.LinearLayout
 
@@ -141,7 +143,7 @@ class MainActivity : Activity() {
         vungLichSu.addView(khongCo, -1, -2)
         goc.addView(vungLichSu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         boTraCuu = TraCuuAdapter(this)
-        val dsTraCuu = ListView(this).apply {
+        dsTraCuu = ListView(this).apply {
             adapter = boTraCuu
             setOnItemClickListener { _, _, i, _ ->
                 edtSo.setText(boTraCuu.getItem(i).so)
@@ -153,10 +155,18 @@ class MainActivity : Activity() {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             setTextColor(Color.GRAY)
         }
+        // Số đang gõ chưa có trong danh bạ: hiện các thao tác như app Điện thoại bình thường
+        vungKhongCo = cot().apply {
+            visibility = View.GONE
+            addView(dongTuyChon(R.drawable.ic_them_goi, "Tạo liên hệ mới") { taoLienHe() })
+            addView(dongTuyChon(R.drawable.ic_nguoi_them, "Thêm vào liên lạc hiện có") { themVaoLienHe() })
+            addView(dongTuyChon(R.drawable.ic_tin_nhan, "Gửi tin nhắn SMS") { nhanTin(edtSo.text.toString().trim()) })
+        }
         vungTraCuu = cot().apply {
             visibility = View.GONE
             addView(tieuDeTraCuu, -1, -2)
             addView(dsTraCuu, -1, -1)
+            addView(vungKhongCo, -1, -2)
         }
         goc.addView(vungTraCuu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         banPhim = cot()
@@ -375,7 +385,53 @@ class MainActivity : Activity() {
         vungTraCuu.visibility = if (dangNhap) View.VISIBLE else View.GONE
         val kq = if (dangNhap) danhBa.timTheoSo(so) else emptyList()
         boTraCuu.dat(kq, so)
-        tieuDeTraCuu.visibility = if (kq.isEmpty()) View.INVISIBLE else View.VISIBLE
+        val coKhop = kq.isNotEmpty()
+        tieuDeTraCuu.visibility = if (coKhop) View.VISIBLE else View.INVISIBLE
+        dsTraCuu.visibility = if (coKhop) View.VISIBLE else View.GONE
+        vungKhongCo.visibility = if (dangNhap && !coKhop) View.VISIBLE else View.GONE
+    }
+
+    /** Một dòng thao tác (tạo/thêm liên hệ, nhắn tin) khi số đang gõ chưa có trong danh bạ. */
+    private fun dongTuyChon(hinh: Int, nhan: String, bam: () -> Unit): View = hang().apply {
+        gravity = Gravity.CENTER_VERTICAL
+        isClickable = true
+        background = khungNeon(Color.TRANSPARENT, Color.TRANSPARENT, 0)
+        setPadding(dp(4), dp(14), dp(8), dp(14))
+        addView(ImageButton(this@MainActivity).apply {
+            setImageResource(hinh)
+            setColorFilter(NEON)
+            background = null
+            isFocusable = false
+            isClickable = false
+        }, android.widget.LinearLayout.LayoutParams(dp(42), dp(42)))
+        addView(chu(nhan, 17f).apply {
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            setTextColor(CHU)
+        }, android.widget.LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(14) })
+        setOnClickListener { bam() }
+    }
+
+    private fun taoLienHe() {
+        val so = edtSo.text.toString().trim()
+        val i = Intent(Intent.ACTION_INSERT, android.provider.ContactsContract.Contacts.CONTENT_URI)
+            .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, so)
+        try {
+            startActivity(i)
+        } catch (e: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, "Máy không có app danh bạ", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun themVaoLienHe() {
+        val so = edtSo.text.toString().trim()
+        val i = Intent(Intent.ACTION_INSERT_OR_EDIT)
+            .setType(android.provider.ContactsContract.Contacts.CONTENT_ITEM_TYPE)
+            .putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, so)
+        try {
+            startActivity(i)
+        } catch (e: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, "Máy không có app danh bạ", Toast.LENGTH_SHORT).show()
+        }
     }
 
     /** Danh sách SIM gọi được; rỗng nếu chưa có quyền đọc trạng thái máy. */
