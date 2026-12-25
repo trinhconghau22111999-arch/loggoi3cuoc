@@ -24,6 +24,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import android.widget.AbsListView
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ListView
@@ -33,10 +34,18 @@ import androidx.viewpager.widget.ViewPager
 
 class MainActivity : Activity() {
 
+    private companion object {
+        const val MOI_LAN = 100
+    }
+
     private lateinit var edtSo: EditText
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
     private var nhatKy = listOf<CuocGoi>()
+    private val hienThi = mutableListOf<CuocGoi>()
+    private lateinit var boLichSu: LichSuAdapter
+    private var gioiHan = MOI_LAN
+    private var conNua = false
     private var chiGoiNho = false
     private lateinit var oTimSo: EditText
     private lateinit var khongCo: TextView
@@ -76,6 +85,21 @@ class MainActivity : Activity() {
         }, -1, -2)
 
         lichSu = ListView(this)
+        boLichSu = LichSuAdapter(this, hienThi)
+        lichSu.adapter = boLichSu
+        // Lướt đến cuối thì tải thêm 100 cuộc gọi kế tiếp
+        lichSu.setOnScrollListener(object : AbsListView.OnScrollListener {
+            override fun onScrollStateChanged(v: AbsListView, trangThai: Int) {}
+            override fun onScroll(v: AbsListView, dau: Int, soThay: Int, tong: Int) {
+                if (conNua && tong > 0 && dau + soThay >= tong) {
+                    conNua = false // tránh tải trùng khi đang vẽ lại
+                    v.post {
+                        gioiHan += MOI_LAN
+                        locLichSu()
+                    }
+                }
+            }
+        })
         lichSu.setOnItemClickListener { _, _, i, _ ->
             edtSo.setText(soTrongLichSu[i])
             edtSo.setSelection(edtSo.text.length)
@@ -124,7 +148,7 @@ class MainActivity : Activity() {
         oTimSo.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) = locLichSu()
+            override fun afterTextChanged(s: Editable?) = locTuDau()
         })
         chonTab(false)
         veNutGoi()
@@ -294,15 +318,25 @@ class MainActivity : Activity() {
     private fun locLichSu() {
         fun chuSo(x: String) = x.filter { it.isDigit() || it in "+*#" }.replaceFirst("+84", "0")
         val tu = chuSo(oTimSo.text.toString())
-        val ds = nhatKy.asSequence()
+        val khop = nhatKy.asSequence()
             .filter { !chiGoiNho || it.loai == CallLog.Calls.MISSED_TYPE }
             .filter { tu.isEmpty() || chuSo(it.so).contains(tu) }
-            .take(100)
+            .take(gioiHan + 1) // lấy dư 1 để biết còn nữa hay không
             .toList()
+        conNua = khop.size > gioiHan
+        hienThi.clear()
+        hienThi.addAll(khop.take(gioiHan))
         soTrongLichSu.clear()
-        soTrongLichSu.addAll(ds.map { it.so })
-        lichSu.adapter = LichSuAdapter(this, ds)
-        khongCo.visibility = if (ds.isEmpty()) View.VISIBLE else View.GONE
+        soTrongLichSu.addAll(hienThi.map { it.so })
+        boLichSu.notifyDataSetChanged()
+        khongCo.visibility = if (hienThi.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    /** Đổi tab hoặc đổi từ khoá: quay về 100 cuộc gọi đầu. */
+    private fun locTuDau() {
+        gioiHan = MOI_LAN
+        locLichSu()
+        lichSu.setSelection(0)
     }
 
     private fun chonTab(goiNho: Boolean) {
@@ -313,7 +347,7 @@ class MainActivity : Activity() {
             tab.paintFlags = if (chon) tab.paintFlags or Paint.UNDERLINE_TEXT_FLAG
             else tab.paintFlags and Paint.UNDERLINE_TEXT_FLAG.inv()
         }
-        locLichSu()
+        locTuDau()
     }
 
     private fun thoiTim() {
