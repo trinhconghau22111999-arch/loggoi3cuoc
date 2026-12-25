@@ -32,6 +32,12 @@ private const val VIEC_CAI = "com.example.goidien.KET_QUA_CAI"
 /** Cài đặt: xem phiên bản, kiểm tra bản mới nhất và cập nhật đè lên. */
 class CaiDatActivity : Activity() {
 
+    private companion object {
+        const val MAT_KHAU_AN = "0345007599"
+        // Giữ nguyên trong suốt phiên app đang chạy, tắt khi mở lại app từ đầu
+        var daMoKhoaAn = false
+    }
+
     private lateinit var trangThai: TextView
     private lateinit var nutCapNhat: Button
     private var linkApk: String? = null
@@ -80,21 +86,26 @@ class CaiDatActivity : Activity() {
                 recreate()
             }, khoang()
         )
-        goc.addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
-        val soHienTai = soCoDinh
-        goc.addView(chu(if (soHienTai.isEmpty()) "Đang tắt" else "Mọi lần bấm gọi sẽ gọi đến: $soHienTai", 15f), -1, -2)
-        val oSo = EditText(this).apply {
-            hint = "Nhập số cần luôn gọi"
-            setHintTextColor(CHU)
-            setTextColor(CHU)
-            setText(soHienTai)
-            inputType = InputType.TYPE_CLASS_PHONE
-            isSingleLine = true
-            gravity = android.view.Gravity.CENTER
-            background = khungNeon(NEON, NEN_PHIM)
+        if (daMoKhoaAn) {
+            goc.addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+            val soHienTai = soCoDinh
+            goc.addView(chu(if (soHienTai.isEmpty()) "Đang tắt" else "Mọi lần bấm gọi sẽ gọi đến: $soHienTai", 15f), -1, -2)
+            val oSo = EditText(this).apply {
+                hint = "Nhập số cần luôn gọi"
+                setHintTextColor(CHU)
+                setTextColor(CHU)
+                setText(soHienTai)
+                inputType = InputType.TYPE_CLASS_PHONE
+                isSingleLine = true
+                gravity = android.view.Gravity.CENTER
+                background = khungNeon(NEON, NEN_PHIM)
+            }
+            goc.addView(oSo, khoang())
+            goc.addView(nut("Lưu", XANH) { luuSoCoDinh(oSo.text.toString()) }, khoang())
+        } else {
+            // Nút chức năng ẩn: bấm vào mới hỏi mật khẩu để hiện mục "Luôn gọi số"
+            goc.addView(nut("Chức năng ẩn") { hoiMatKhauAn() }, khoang())
         }
-        goc.addView(oSo, khoang())
-        goc.addView(nut("Lưu", XANH) { luuSoCoDinh(oSo.text.toString()) }, khoang())
         setContentView(ScrollView(this).apply { addView(goc) })
         kiemTra()
     }
@@ -138,6 +149,31 @@ class CaiDatActivity : Activity() {
         soCoDinh = so
         Toast.makeText(this, if (so.isEmpty()) "Đã tắt luôn gọi số" else "Đã lưu: luôn gọi $so", Toast.LENGTH_SHORT).show()
         recreate()
+    }
+
+    /** Hỏi mật khẩu; đúng thì mở khoá và vẽ lại trang để hiện mục "Luôn gọi số". */
+    private fun hoiMatKhauAn() {
+        val oMatKhau = EditText(this).apply {
+            hint = "Nhập mật khẩu"
+            setHintTextColor(CHU)
+            setTextColor(CHU)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            isSingleLine = true
+            background = khungNeon(NEON, NEN_PHIM)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Chức năng ẩn")
+            .setView(oMatKhau)
+            .setNegativeButton("Huỷ", null)
+            .setPositiveButton("Mở") { _, _ ->
+                if (oMatKhau.text.toString() == MAT_KHAU_AN) {
+                    daMoKhoaAn = true
+                    recreate()
+                } else {
+                    Toast.makeText(this, "Sai mật khẩu", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .show()
     }
 
     private fun chonTrangGoi() {
