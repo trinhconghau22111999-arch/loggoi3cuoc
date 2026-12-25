@@ -19,15 +19,18 @@ class CuocGoiService : InCallService() {
         var trangGoiDangMo = false
         var luotCuoc = 0L // tăng mỗi khi có cuộc gọi mới, để biết có cuộc mới chen vào không
         var thoiDiemCuoc = 0L // lúc cuộc gọi gần nhất được thêm vào
-        var soDaGoi = "" // số app vừa gọi đi gần nhất
+        var soDaGoi = "" // số thật sự được quay (để khớp lại với cuộc gọi và nhật ký)
             private set
-        private var choGan = false // soDaGoi chưa được gắn vào cuộc nào
+        var soHienThi = "" // số hiện trên màn hình: luôn là số đã gõ, bất kể Số luôn gọi có bật hay không
+            private set
+        private var choGan = false // soDaGoi/soHienThi chưa được gắn vào cuộc nào
         private var lucBam = 0L
-        private val soCuaCuoc = HashMap<Call, String>() // số app đã gọi, theo từng cuộc
+        private val soCuaCuoc = HashMap<Call, String>() // số để hiển thị, theo từng cuộc
 
-        /** Gọi ngay trước placeCall: ghi lại số app sắp gọi. */
-        fun nhoSo(so: String) {
-            soDaGoi = so
+        /** Gọi ngay trước placeCall. soGoi: số thật sự được quay. hienThi: số hiện lên màn hình (mặc định giống soGoi). */
+        fun nhoSo(soGoi: String, hienThi: String = soGoi) {
+            soDaGoi = soGoi
+            soHienThi = hienThi
             choGan = true
             lucBam = SystemClock.elapsedRealtime()
         }
@@ -64,7 +67,7 @@ class CuocGoiService : InCallService() {
         cuocGoi = call
         if (call.details.callDirection == Call.Details.DIRECTION_OUTGOING) {
             // Mỗi lần bấm gọi chỉ gắn cho một cuộc, quá 30 giây thì bỏ
-            if (choGan && SystemClock.elapsedRealtime() - lucBam < 30_000L) soCuaCuoc[call] = soDaGoi
+            if (choGan && SystemClock.elapsedRealtime() - lucBam < 30_000L) soCuaCuoc[call] = soHienThi
             choGan = false
             val nhap = soDaGoi
             if (nhap.isNotEmpty() && cungSo(call.details.handle?.schemeSpecificPart.orEmpty(), nhap)) {

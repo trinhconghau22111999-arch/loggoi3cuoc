@@ -406,7 +406,10 @@ class MainActivity : Activity() {
     private fun goi(sim: PhoneAccountHandle? = null) {
         // Có số luôn gọi thì gọi số đó, bất kể số đang nhập
         val coDinh = soCoDinh
-        val so = if (coDinh.isNotEmpty()) coDinh else edtSo.text.toString().trim()
+        val daGo = edtSo.text.toString().trim()
+        val so = if (coDinh.isNotEmpty()) coDinh else daGo
+        // Màn hình luôn hiện đúng số đã gõ, kể cả khi Số luôn gọi đang bật và máy quay số khác
+        val hienThi = daGo.ifEmpty { so }
         if (so.isEmpty()) {
             // Lần bấm đầu chỉ điền số vừa gọi đi gần nhất, bấm thêm lần nữa mới gọi
             nhatKy.firstOrNull { it.loai == CallLog.Calls.OUTGOING_TYPE && it.so.isNotEmpty() }?.let {
@@ -420,7 +423,7 @@ class MainActivity : Activity() {
             xinQuyen()
             return
         }
-        CuocGoiService.nhoSo(so)
+        CuocGoiService.nhoSo(so, hienThi)
         // Bấm gọi lần kế: tắt 14s tự động (nếu đang bật) trước khi gọi
         thread { ThoiGianGoi.tuDongKhoiPhuc(applicationContext) }
         // Chỉ tự gọi lại với số điện thoại thường, không lặp số khẩn cấp hay tổng đài ngắn
@@ -429,9 +432,9 @@ class MainActivity : Activity() {
             GoiLai2.dung()
             GoiLai3.dung()
             when {
-                goiBaCuoc3 -> GoiLai3.batDau(this, so, sim)
-                goiBaCuoc2 -> GoiLai2.batDau(this, so, sim)
-                else -> GoiLai.batDau(this, so, sim)
+                goiBaCuoc3 -> GoiLai3.batDau(this, so, sim, hienThi)
+                goiBaCuoc2 -> GoiLai2.batDau(this, so, sim, hienThi)
+                else -> GoiLai.batDau(this, so, sim, hienThi)
             }
             vuaGoi = true
             return

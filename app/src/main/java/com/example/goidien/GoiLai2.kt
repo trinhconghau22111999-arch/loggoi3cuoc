@@ -34,6 +34,7 @@ object GoiLai2 {
     val dangChay get() = lan > 0
 
     private var so = ""
+    private var hienThi = ""
     private var sim: PhoneAccountHandle? = null
     private var app: Context? = null
     private var cuoc: Call? = null
@@ -52,10 +53,11 @@ object GoiLai2 {
         goi()
     }
 
-    fun batDau(ctx: Context, soGoi: String, simGoi: PhoneAccountHandle?) {
+    fun batDau(ctx: Context, soGoi: String, simGoi: PhoneAccountHandle?, hienThiGoi: String = soGoi) {
         dung()
         app = ctx.applicationContext
         so = soGoi
+        hienThi = hienThiGoi
         sim = simGoi
         goi()
     }
@@ -75,7 +77,7 @@ object GoiLai2 {
         lucGoi = SystemClock.elapsedRealtime()
         val tuyChon = Bundle()
         sim?.let { tuyChon.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
-        CuocGoiService.nhoSo(so)
+        CuocGoiService.nhoSo(so, hienThi)
         try {
             ctx.getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", so, null), tuyChon)
         } catch (e: SecurityException) {
