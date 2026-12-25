@@ -299,7 +299,7 @@ class GoiActivity : Activity() {
         goc.removeAllViews()
         goc.background = NenMo()
         goc.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
-        goc.addView(chuGoi("Không bắt máy. Gọi cuộc ${GoiLai.lan + 1}/${GoiLai.TONG} sau 5 giây", 20f), -1, -2)
+        goc.addView(chuGoi("Không bắt máy. Đang gọi cuộc ${GoiLai.lan + 1}/${GoiLai.TONG}…", 20f), -1, -2)
         goc.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
         goc.addView(hangNut(tron(R.drawable.ic_ket_thuc, "Dừng gọi", nen = DO) {
             GoiLai.dung()
