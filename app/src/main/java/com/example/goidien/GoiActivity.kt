@@ -24,6 +24,7 @@ import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.Space
 import android.widget.TextView
 import android.widget.Toast
 
@@ -250,7 +251,7 @@ class GoiActivity : Activity() {
             ))
         }
         khung.addView(hangNut(loa, mic, phim))
-        khung.addView(hangNut(View(this), ketThuc, View(this)))
+        khung.addView(hangNut(Space(this), ketThuc, Space(this)))
         goc.addView(khung, -1, -2)
     }
 
