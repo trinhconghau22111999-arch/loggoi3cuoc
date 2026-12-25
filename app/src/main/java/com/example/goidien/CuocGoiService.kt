@@ -60,8 +60,8 @@ class CuocGoiService : InCallService() {
         GoiLai.boCuoc(call)
         GoiLai2.boCuoc(call)
         GoiLai3.boCuoc(call)
-        // Hết một chuỗi « 3 cuộc 3 » (không còn cuộc nào khác): tự đặt 14s sau khi máy ghi nhật ký
-        if (calls.none { it != call } && !GoiLai3.dangChay && applicationContext.goiBaCuoc3) {
+        // Hết một chuỗi « 3 cuộc 3 »: tự đặt 14s sau khi máy ghi nhật ký (không dựa vào danh sách calls, vì có thể còn sót)
+        if (!GoiLai3.dangChay && applicationContext.goiBaCuoc3) {
             val app = applicationContext
             val mocLuot = luotCuoc
             val tu = thoiDiemCuoc
