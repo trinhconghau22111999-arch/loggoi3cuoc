@@ -2,7 +2,7 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Ống nghe trắng, nghiêng chéo hơn và bo tròn mềm hơn, có vệt bóng sáng chéo -->
+    <!-- Ống nghe trắng, nghiêng chéo hơn và bo tròn mềm hơn -->
     <group android:pivotX="54" android:pivotY="54" android:rotation="-12">
         <group android:translateX="23.2" android:translateY="23.2" android:scaleX="2.75" android:scaleY="2.75">
             <!-- Viền ngoài tô kín màu trắng, strokeLineJoin/LineCap bo tròn để góc mềm hơn -->
@@ -24,16 +24,6 @@
                         android:type="linear"
                         android:startColor="#FFFFFF"
                         android:endColor="#E3FFEA" />
-                </aapt:attr>
-            </path>
-            <!-- Vệt bóng sáng chéo, mờ dần -->
-            <path android:fillAlpha="0.55" android:pathData="M6.1,7.4 C7,5.6 8.6,4.3 10.5,3.8 C9.6,5.6 8.9,7.5 8.5,9.5 C7.6,9 6.8,8.3 6.1,7.4 Z">
-                <aapt:attr name="android:fillColor">
-                    <gradient
-                        android:type="linear"
-                        android:startX="6" android:startY="8" android:endX="11" android:endY="4"
-                        android:startColor="#00FFFFFF"
-                        android:endColor="#CCFFFFFF" />
                 </aapt:attr>
             </path>
         </group>
