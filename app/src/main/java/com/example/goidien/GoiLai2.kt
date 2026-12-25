@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.telecom.Call
 import android.telecom.DisconnectCause
 import android.telecom.PhoneAccountHandle
@@ -17,7 +18,7 @@ var Context.goiBaCuoc2: Boolean
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("goi_3_cuoc_2", v).apply()
 
 /**
- * [Bản 2] Gọi tối đa 3 cuộc thật, mỗi cuộc để đổ chuông khoảng 5 giây, cuộc trước kết thúc thì gọi lại ngay (sau 50 ms).
+ * [Bản 2] Gọi tối đa 3 cuộc thật, mỗi cuộc để đổ chuông 5 giây kể từ lúc bấm gọi, cuộc trước kết thúc thì gọi lại ngay (sau 50 ms).
  * Dừng ngay khi bên kia bắt máy, người dùng tự cúp, gặp lỗi mạng hoặc có cuộc gọi khác.
  */
 @SuppressLint("StaticFieldLeak", "MissingPermission") // chỉ giữ applicationContext
@@ -37,6 +38,7 @@ object GoiLai2 {
     private var app: Context? = null
     private var cuoc: Call? = null
     private var appTuCat = false
+    private var lucGoi = 0L // thời điểm bấm gọi, đếm 5 giây từ đây
     private val may = Handler(Looper.getMainLooper())
 
     private val hetChuong = Runnable {
@@ -70,6 +72,7 @@ object GoiLai2 {
         val ctx = app ?: return
         lan++
         appTuCat = false
+        lucGoi = SystemClock.elapsedRealtime()
         val tuyChon = Bundle()
         sim?.let { tuyChon.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
         try {
@@ -85,7 +88,8 @@ object GoiLai2 {
             cungSo(call.details.handle?.schemeSpecificPart.orEmpty(), so)
         if (!cuaMinh) return dung()
         cuoc = call
-        may.postDelayed(hetChuong, DO_CHUONG)
+        val conLai = (DO_CHUONG - (SystemClock.elapsedRealtime() - lucGoi)).coerceAtLeast(0L)
+        may.postDelayed(hetChuong, conLai)
     }
 
     fun doiTrangThai(call: Call, state: Int) {
