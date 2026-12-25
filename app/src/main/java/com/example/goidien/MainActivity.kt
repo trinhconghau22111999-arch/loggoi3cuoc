@@ -420,6 +420,7 @@ class MainActivity : Activity() {
             xinQuyen()
             return
         }
+        CuocGoiService.soDaGoi = so
         // Bấm gọi lần kế: tắt 14s tự động (nếu đang bật) trước khi gọi
         thread { ThoiGianGoi.tuDongKhoiPhuc(applicationContext) }
         // Chỉ tự gọi lại với số điện thoại thường, không lặp số khẩn cấp hay tổng đài ngắn

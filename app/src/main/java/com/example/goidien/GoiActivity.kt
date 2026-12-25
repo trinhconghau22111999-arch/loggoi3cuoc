@@ -102,7 +102,10 @@ class GoiActivity : Activity() {
         daVe = nay
         goc.removeAllViews()
         apNen()
-        val soThat = call.details.handle?.schemeSpecificPart
+        // Cuộc gọi đi: luôn hiện đúng số đã nhập trước khi bấm gọi. Cuộc gọi đến: số của người gọi.
+        val soThat = if (call.details.callDirection == Call.Details.DIRECTION_OUTGOING &&
+            CuocGoiService.soDaGoi.isNotEmpty()
+        ) CuocGoiService.soDaGoi else call.details.handle?.schemeSpecificPart
         val so = soThat ?: "Số ẩn"
 
         // Dòng tên phía trên số; chưa lưu danh bạ thì để trống

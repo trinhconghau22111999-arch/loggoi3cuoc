@@ -18,6 +18,7 @@ class CuocGoiService : InCallService() {
         var trangGoiDangMo = false
         var luotCuoc = 0L // tăng mỗi khi có cuộc gọi mới, để biết có cuộc mới chen vào không
         var thoiDiemCuoc = 0L // lúc cuộc gọi gần nhất được thêm vào
+        var soDaGoi = "" // số người dùng vừa bấm gọi, màn hình gọi hiện đúng số này
     }
 
     private val thanhNoi by lazy { ThanhNoi(this) }
