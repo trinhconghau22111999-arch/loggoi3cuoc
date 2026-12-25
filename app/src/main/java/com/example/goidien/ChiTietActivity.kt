@@ -45,7 +45,7 @@ class ChiTietActivity : Activity() {
 
     private fun ve() {
         goc.removeAllViews()
-        goc.addView(dong(so, 26f, NEON))
+        goc.addView(dong(so, 26f, NEON).apply { setOnLongClickListener { chepSo(so); true } })
 
         the().addView(dong("Tạo liên hệ mới", 18f, CHU).apply {
             setOnClickListener { taoLienHe() }

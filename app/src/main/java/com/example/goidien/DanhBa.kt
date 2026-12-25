@@ -104,6 +104,7 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
 
     init {
         ds.setOnItemClickListener { _, _, i, _ -> chon(dangHien[i].soLien) }
+        ds.setOnItemLongClickListener { _, _, i, _ -> ctx.chepSo(dangHien[i].soLien); true }
         oTim.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}

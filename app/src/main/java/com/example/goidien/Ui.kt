@@ -14,6 +14,17 @@ import android.widget.TextView
 
 fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
+/** Chép số điện thoại vào bộ nhớ tạm, dùng khi nhấn giữ một số bất kỳ trong app. */
+fun Context.chepSo(so: String) {
+    if (so.isEmpty()) return
+    val cb = getSystemService(android.content.ClipboardManager::class.java)
+    cb.setPrimaryClip(android.content.ClipData.newPlainText("Số điện thoại", so))
+    // Android 13 trở lên đã tự hiện thông báo đã chép, tự báo thêm sẽ chồng lên
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
+        android.widget.Toast.makeText(this, "Đã chép số $so", android.widget.Toast.LENGTH_SHORT).show()
+    }
+}
+
 fun Context.cot() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
 fun Context.hang() = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }

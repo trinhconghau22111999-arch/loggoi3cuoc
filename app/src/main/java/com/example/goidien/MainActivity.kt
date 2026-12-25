@@ -147,6 +147,7 @@ class MainActivity : Activity() {
             edtSo.setSelection(edtSo.text.length)
             thoiTim()
         }
+        lichSu.setOnItemLongClickListener { _, _, i, _ -> chepSo(soTrongLichSu[i]); true }
         vungLichSu.addView(lichSu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         khongCo = chu("Không có cuộc gọi nào", 16f)
         vungLichSu.addView(khongCo, -1, -2)
@@ -159,6 +160,7 @@ class MainActivity : Activity() {
                 edtSo.setSelection(edtSo.text.length)
                 goi() // bấm vào dòng tra cứu là gọi luôn, không cần bấm thêm nút gọi
             }
+            setOnItemLongClickListener { _, _, i, _ -> chepSo(boTraCuu.getItem(i).so); true }
         }
         tieuDeTraCuu = chu("Tất cả liên hệ", 15f).apply {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
