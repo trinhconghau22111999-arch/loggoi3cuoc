@@ -146,6 +146,7 @@ class MainActivity : Activity() {
             setOnItemClickListener { _, _, i, _ ->
                 edtSo.setText(boTraCuu.getItem(i).so)
                 edtSo.setSelection(edtSo.text.length)
+                goi() // bấm vào dòng tra cứu là gọi luôn, không cần bấm thêm nút gọi
             }
         }
         tieuDeTraCuu = chu("Tất cả liên hệ", 15f).apply {
