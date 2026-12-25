@@ -12,8 +12,13 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Mỗi dòng: số; bên dưới là thời gian và icon tin nhắn; nút (i) ở ngoài cùng bên phải. */
+/** Mỗi dòng: tên và số; bên dưới là thời gian và icon tin nhắn; nút (i) ở ngoài cùng bên phải. */
 class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : BaseAdapter() {
+
+    private val tenTheoSo = HashMap<String, String>() // tra danh bạ một lần cho mỗi số
+
+    /** Gọi khi tải lại nhật ký, vì danh bạ có thể vừa được sửa. */
+    fun quenTen() = tenTheoSo.clear()
 
     override fun getCount() = ds.size
     override fun getItem(i: Int) = ds[i]
@@ -41,11 +46,20 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
         }
 
         val cot = ctx.cot().apply {
-            addView(TextView(ctx).apply {
-                text = c.so.ifEmpty { "Số ẩn" }
-                textSize = 18f
-                setTextColor(if (c.loai == CallLog.Calls.MISSED_TYPE) DO else NEON)
-            })
+            val ten = tenTheoSo.getOrPut(c.so) { ctx.timTenDanhBa(c.so).joinToString(" / ") }
+            val mau = if (c.loai == CallLog.Calls.MISSED_TYPE) DO else NEON
+            fun dong(noiDung: String, co: Float) = TextView(ctx).apply {
+                text = noiDung
+                textSize = co
+                setTextColor(mau)
+            }
+            // Có tên: tên to ở trên, số nhỏ ở dưới. Chưa lưu: số to bằng cỡ tên
+            if (ten.isNotEmpty()) {
+                addView(dong(ten, 23f))
+                addView(dong(c.so, 17f))
+            } else {
+                addView(dong(c.so.ifEmpty { "Số ẩn" }, 23f))
+            }
             addView(dong2)
         }
 

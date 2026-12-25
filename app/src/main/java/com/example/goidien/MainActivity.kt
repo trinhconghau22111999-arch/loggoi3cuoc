@@ -411,6 +411,7 @@ class MainActivity : Activity() {
             val kq = docNhatKy()
             runOnUiThread {
                 nhatKy = kq
+                boLichSu.quenTen()
                 locLichSu()
             }
         }
