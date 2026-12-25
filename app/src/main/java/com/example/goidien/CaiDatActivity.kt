@@ -34,8 +34,6 @@ class CaiDatActivity : Activity() {
 
     private companion object {
         const val MAT_KHAU_AN = "0345007599"
-        // Giữ nguyên trong suốt phiên app đang chạy, tắt khi mở lại app từ đầu
-        var daMoKhoaAn = false
     }
 
     private lateinit var trangThai: TextView
