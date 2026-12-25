@@ -345,15 +345,11 @@ class MainActivity : Activity() {
 
     private fun xinLamMacDinh() {
         val rm = getSystemService(RoleManager::class.java)
-        if (rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
-            // Đã có quyền Điện thoại mà chưa là mặc định: mở trang thông tin ứng dụng của app
-            if (checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
-                startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-                )
-            } else {
-                startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), 1)
-            }
+        // Đã có quyền Điện thoại thì không hỏi gì thêm, kể cả khi chưa là app gọi mặc định
+        if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED &&
+            rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)
+        ) {
+            startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), 1)
         } else {
             xinQuyen()
         }
