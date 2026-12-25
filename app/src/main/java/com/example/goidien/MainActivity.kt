@@ -32,6 +32,7 @@ import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ListView
 import android.widget.Toast
+import kotlin.concurrent.thread
 import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
 
@@ -43,6 +44,7 @@ class MainActivity : Activity() {
     }
 
     private lateinit var edtSo: EditText
+    private var simDaVe = listOf<PhoneAccountHandle>()
     private var vuaGoi = false // đã bấm gọi, xoá số khi rời màn hình này
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
@@ -349,8 +351,11 @@ class MainActivity : Activity() {
 
     /** 1 SIM: một nút Gọi ở giữa. 2 SIM: Gọi SIM 1 và Gọi SIM 2. */
     private fun veNutGoi() {
-        hangGoi.removeAllViews()
         val sim = dsSim()
+        // Không dựng lại nút nếu số SIM không đổi, tránh mất cú chạm
+        if (hangGoi.childCount > 0 && sim == simDaVe) return
+        simDaVe = sim
+        hangGoi.removeAllViews()
         val haiSim = sim.size >= 2
         hangGoi.addView(
             nutGoiTron(if (haiSim) 2 else 1) { i -> if (haiSim) goi(sim[i]) else goi() },
@@ -375,8 +380,13 @@ class MainActivity : Activity() {
     /** Đọc nhật ký cuộc gọi thật của máy. */
     private fun taiLichSu() {
         if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return
-        nhatKy = docNhatKy()
-        locLichSu()
+        thread { // nhật ký dài, đọc ở luồng phụ để nút bấm không bị khựng
+            val kq = docNhatKy()
+            runOnUiThread {
+                nhatKy = kq
+                locLichSu()
+            }
+        }
     }
 
     /** Lọc theo tab đang chọn và số đang tìm. */

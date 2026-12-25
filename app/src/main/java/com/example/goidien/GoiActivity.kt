@@ -30,6 +30,12 @@ class GoiActivity : Activity() {
     private lateinit var goc: LinearLayout
     private var hienBanSo = false
     private var soDaBam = ""
+    private var loaCho: Boolean? = null // trạng thái loa vừa bấm, hiện ngay không chờ hệ thống
+    private var daVe: List<Any?>? = null
+    private val boCho = Runnable {
+        loaCho = null
+        ve()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +66,7 @@ class GoiActivity : Activity() {
     override fun onResume() {
         super.onResume()
         CuocGoiService.capNhat = { ve() }
+        daVe = null // tên danh bạ có thể vừa đổi
         ve()
     }
 
@@ -74,6 +81,17 @@ class GoiActivity : Activity() {
             finish()
             return
         }
+        val am = CuocGoiService.dichVu?.callAudioState
+        val loaThat = am?.route == CallAudioState.ROUTE_SPEAKER
+        if (loaCho == loaThat) loaCho = null
+        val loa = loaCho ?: loaThat
+        // Không có gì đổi thì giữ nguyên nút, dựng lại giữa lúc đang chạm sẽ mất cú bấm
+        val nay = listOf(
+            call, call.state, call.details.connectTimeMillis, call.details.callCapabilities,
+            call.details.handle, call.details.accountHandle, am?.isMuted, loa, hienBanSo, soDaBam
+        )
+        if (nay == daVe) return
+        daVe = nay
         goc.removeAllViews()
         val so = call.details.handle?.schemeSpecificPart ?: "Số ẩn"
 
@@ -117,9 +135,7 @@ class GoiActivity : Activity() {
             return
         }
 
-        val am = CuocGoiService.dichVu?.callAudioState
         val tatMic = am?.isMuted == true
-        val loa = am?.route == CallAudioState.ROUTE_SPEAKER
         val dangGiu = call.state == Call.STATE_HOLDING
         val giuDuoc = dangGiu ||
             (call.state == Call.STATE_ACTIVE && call.details.can(Call.Details.CAPABILITY_HOLD))
@@ -149,9 +165,13 @@ class GoiActivity : Activity() {
 
         goc.addView(hangNut(
             tron(if (loa) R.drawable.ic_loa else R.drawable.ic_tai_nghe, "Loa ngoài", bat = loa) {
+                loaCho = !loa
+                goc.removeCallbacks(boCho)
+                goc.postDelayed(boCho, 2000) // hệ thống không đổi được thì trả về trạng thái thật
                 CuocGoiService.dichVu?.setAudioRoute(
                     if (loa) CallAudioState.ROUTE_WIRED_OR_EARPIECE else CallAudioState.ROUTE_SPEAKER
                 )
+                ve()
             },
             tron(R.drawable.ic_ket_thuc, "Kết thúc", nen = DO) { call.disconnect() },
             tron(R.drawable.ic_ban_so, "Bàn phím", bat = hienBanSo) {

@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import kotlin.concurrent.thread
 import android.provider.ContactsContract.PhoneLookup
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.text.Editable
@@ -89,25 +92,30 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
             trong.visibility = android.view.View.VISIBLE
             return
         }
-        val kq = mutableListOf<Muc>()
-        ctx.contentResolver.query(
-            Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null
-        )?.use { c ->
-            while (c.moveToNext()) {
-                val so = c.getString(1) ?: continue
-                kq.add(Muc(c.getString(0)?.trim().orEmpty().ifEmpty { so }, so))
+        thread { // đọc và sắp xếp ở luồng phụ
+            val kq = mutableListOf<Muc>()
+            ctx.contentResolver.query(
+                Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val so = c.getString(1) ?: continue
+                    kq.add(Muc(c.getString(0)?.trim().orEmpty().ifEmpty { so }, so))
+                }
+            }
+            val soSanh = Collator.getInstance(Locale("vi", "VN"))
+            val xep = kq.distinctBy { it.ten to it.soTim }.sortedWith(
+                Comparator<Muc> { x, y ->
+                    val n = nhom(x.ten) - nhom(y.ten)
+                    if (n != 0) n else soSanh.compare(x.ten, y.ten)
+                }
+            )
+            Handler(Looper.getMainLooper()).post {
+                tatCa = xep
+                // Một số lưu dưới nhiều tên chỉ tính một lần
+                tongSo.text = "Tổng cộng ${tatCa.distinctBy { it.soTim }.size} số"
+                loc()
             }
         }
-        val soSanh = Collator.getInstance(Locale("vi", "VN"))
-        tatCa = kq.distinctBy { it.ten to it.soTim }.sortedWith(
-            Comparator<Muc> { x, y ->
-                val n = nhom(x.ten) - nhom(y.ten)
-                if (n != 0) n else soSanh.compare(x.ten, y.ten)
-            }
-        )
-        // Một số lưu dưới nhiều tên chỉ tính một lần
-        tongSo.text = "Tổng cộng ${tatCa.distinctBy { it.soTim }.size} số"
-        loc()
     }
 
     private fun loc() {

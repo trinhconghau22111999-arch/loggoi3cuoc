@@ -43,7 +43,7 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
             addView(TextView(ctx).apply {
                 text = c.so.ifEmpty { "Số ẩn" }
                 textSize = 18f
-                if (c.loai == CallLog.Calls.MISSED_TYPE) setTextColor(DO)
+                setTextColor(if (c.loai == CallLog.Calls.MISSED_TYPE) DO else NEON)
             })
             addView(dong2)
         }
