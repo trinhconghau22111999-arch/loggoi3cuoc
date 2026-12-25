@@ -80,7 +80,7 @@ class CaiDatActivity : Activity() {
                 recreate()
             }, khoang()
         )
-        goc.addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, khoang())
+        goc.addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
         val soHienTai = soCoDinh
         goc.addView(chu(if (soHienTai.isEmpty()) "Đang tắt" else "Mọi lần bấm gọi sẽ gọi đến: $soHienTai", 15f), -1, -2)
         val oSo = EditText(this).apply {
@@ -90,6 +90,7 @@ class CaiDatActivity : Activity() {
             setText(soHienTai)
             inputType = InputType.TYPE_CLASS_PHONE
             isSingleLine = true
+            gravity = android.view.Gravity.CENTER
             background = khungNeon(NEON, NEN_PHIM)
         }
         goc.addView(oSo, khoang())
