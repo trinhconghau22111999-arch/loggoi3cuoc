@@ -110,7 +110,7 @@ class MainActivity : Activity() {
         }
         vungLichSu.addView(oTimSo, -1, -2)
 
-        tabGanDay = chu("Gần đây", 17f).apply { setOnClickListener { chonTab(false) } }
+        tabGanDay = chu("Tất cả", 17f).apply { setOnClickListener { chonTab(false) } }
         tabGoiNho = chu("Cuộc gọi nhỡ", 17f).apply { setOnClickListener { chonTab(true) } }
         vungLichSu.addView(hang().apply {
             addView(tabGanDay, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
