@@ -13,7 +13,7 @@
         android:allowBackup="true"
         android:label="Gọi điện"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@style/GiaoDienTrang">
         <activity
             android:name=".MainActivity"
             android:exported="true"
