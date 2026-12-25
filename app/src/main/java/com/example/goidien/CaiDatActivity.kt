@@ -80,12 +80,6 @@ class CaiDatActivity : Activity() {
                 recreate()
             }, khoang()
         )
-        val daDoi = ThoiGianGoi.dangApDung(this)
-        goc.addView(
-            nut(if (daDoi) "Khôi phục thời gian gọi" else "Đặt thời gian gọi về 14s", if (daDoi) null else DO) {
-                bamNutThoiGian()
-            }, khoang()
-        )
         goc.addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, khoang())
         val soHienTai = soCoDinh
         goc.addView(chu(if (soHienTai.isEmpty()) "Đang tắt" else "Mọi lần bấm gọi sẽ gọi đến: $soHienTai", 15f), -1, -2)
