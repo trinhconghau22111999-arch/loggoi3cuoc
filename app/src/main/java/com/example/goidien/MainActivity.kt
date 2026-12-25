@@ -131,7 +131,7 @@ class MainActivity : Activity() {
         vungLichSu.addView(khongCo, -1, -2)
         goc.addView(vungLichSu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         tenDanhBa = chu("", 32f).apply {
-            gravity = Gravity.CENTER
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL // sát ô số, nhiều dòng thì dồn lên
             setTextColor(NEON)
             visibility = View.GONE
         }
