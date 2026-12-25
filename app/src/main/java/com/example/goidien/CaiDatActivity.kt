@@ -49,6 +49,7 @@ class CaiDatActivity : Activity() {
         goc.addView(nutCapNhat, -1, dp(60))
 
         fun khoang() = LinearLayout.LayoutParams(-1, dp(60)).apply { topMargin = dp(16) }
+        goc.addView(chu("Giao diện", 20f).apply { kieuTieuDe() }, khoang())
         goc.addView(nut(if (nenTrang) "Nền: Trắng" else "Nền: Đen") {
             nenTrang = !nenTrang
             recreate()
