@@ -1,7 +1,12 @@
 package com.example.goidien
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.util.TypedValue
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
@@ -23,9 +28,12 @@ fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
     setPadding(0, dp(1), 0, 0)
     contentDescription = so.toString()
 
-    addView(TextView(context).apply {
+    // * và # không có chữ phụ nên vẽ một mình ở giữa phím
+    if (so == '*' || so == '#') {
+        addView(KyTuGiua(context, so.toString(), if (so == '*') 46f else 32f), LinearLayout.LayoutParams(-1, -1))
+    } else addView(TextView(context).apply {
         text = so.toString()
-        textSize = if (so == '*') 40f else 30f
+        textSize = 30f
         setTextColor(CHU)
         typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
         setShadowLayer(14f, 0f, 0f, NEON)
@@ -36,7 +44,7 @@ fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
     if (so == '1') {
         addView(ImageView(context).apply { setImageResource(R.drawable.ic_hop_thu); setColorFilter(NEON) },
             LinearLayout.LayoutParams(dp(20), dp(16)))
-    } else {
+    } else if (so.isDigit()) {
         addView(TextView(context).apply {
             text = chuPhu[so].orEmpty()
             textSize = if (so == '0') 16f else 12f
@@ -48,6 +56,22 @@ fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
 
     setOnClickListener { go(so.toString()) }
     if (so == '0') setOnLongClickListener { go("+"); true }
+}
+
+/** Canh theo đúng nét vẽ của ký tự, vì font thường đặt * và # lệch khỏi giữa dòng. */
+private class KyTuGiua(context: Context, private val kyTu: String, co: Float) : View(context) {
+    private val son = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, co, context.resources.displayMetrics)
+        color = CHU
+        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        setShadowLayer(14f, 0f, 0f, NEON)
+    }
+    private val khung = Rect()
+
+    override fun onDraw(canvas: Canvas) {
+        son.getTextBounds(kyTu, 0, kyTu.length, khung)
+        canvas.drawText(kyTu, width / 2f - khung.exactCenterX(), height / 2f - khung.exactCenterY(), son)
+    }
 }
 
 /** Nút gọi bo tròn màu xanh. 2 SIM thì chia hai nửa, mỗi nửa có số SIM. */
