@@ -83,6 +83,7 @@ class GoiActivity : Activity() {
     private fun ve() {
         val call = CuocGoiService.cuocGoi
         if (call == null) {
+            if (GoiLai.dangCho) return veCho()
             finish()
             return
         }
@@ -291,6 +292,27 @@ class GoiActivity : Activity() {
             .show()
     }
 
+    /** Màn hình nghỉ giữa hai cuộc, có nút dừng. */
+    private fun veCho() {
+        daVe = null
+        mauChu = Color.WHITE
+        goc.removeAllViews()
+        goc.background = NenMo()
+        goc.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
+        goc.addView(chuGoi("Không bắt máy. Gọi cuộc ${GoiLai.lan + 1}/${GoiLai.TONG} sau 5 giây", 20f), -1, -2)
+        goc.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
+        goc.addView(hangNut(tron(R.drawable.ic_ket_thuc, "Dừng gọi", nen = DO) {
+            GoiLai.dung()
+            finish()
+        }))
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (GoiLai.dangCho) GoiLai.dung()
+        super.onBackPressed()
+    }
+
     private fun veTrangThai(call: Call, co: Float) {
         if (call.state == Call.STATE_ACTIVE && call.details.connectTimeMillis > 0) {
             goc.addView(Chronometer(this).apply {
@@ -302,7 +324,8 @@ class GoiActivity : Activity() {
                 start()
             }, LinearLayout.LayoutParams(-2, -2))
         } else {
-            goc.addView(chuGoi(trangThai(call.state), co), -1, -2)
+            val dem = if (GoiLai.dangChay) "Cuộc ${GoiLai.lan}/${GoiLai.TONG} • " else ""
+            goc.addView(chuGoi(dem + trangThai(call.state), co), -1, -2)
         }
     }
 

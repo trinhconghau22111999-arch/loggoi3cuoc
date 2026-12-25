@@ -3,6 +3,7 @@ package com.example.goidien
 import android.app.Activity
 import android.app.AlertDialog
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -51,7 +52,14 @@ class CaiDatActivity : Activity() {
         }, khoang())
         goc.addView(nut("Đổi màu: ${CAC_MAU[mauDaChon].ten}") { chonMau() }, khoang())
         goc.addView(nut("Trang gọi: ${CAC_TRANG_GOI[trangGoi]}") { chonTrangGoi() }, khoang())
-        setContentView(goc)
+        goc.addView(chu("Xuống app", 20f).apply { kieuTieuDe() }, khoang())
+        goc.addView(
+            nut(if (goiBaCuoc) "Gọi 3 cuộc: Bật" else "Gọi 3 cuộc: Tắt", if (goiBaCuoc) DO else null) {
+                goiBaCuoc = !goiBaCuoc
+                recreate()
+            }, khoang()
+        )
+        setContentView(ScrollView(this).apply { addView(goc) })
         kiemTra()
     }
 

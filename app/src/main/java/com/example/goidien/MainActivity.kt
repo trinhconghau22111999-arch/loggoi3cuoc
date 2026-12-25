@@ -418,6 +418,13 @@ class MainActivity : Activity() {
             xinQuyen()
             return
         }
+        // Chỉ tự gọi lại với số điện thoại thường, không lặp số khẩn cấp hay tổng đài ngắn
+        if (goiBaCuoc && so.count { it.isDigit() } >= 9 && so.none { it == '*' || it == '#' }) {
+            GoiLai.batDau(this, so, sim)
+            vuaGoi = true
+            return
+        }
+        GoiLai.dung()
         val tuyChon = Bundle()
         if (sim != null) tuyChon.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, sim)
         getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", so, null), tuyChon)
