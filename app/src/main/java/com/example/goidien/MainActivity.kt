@@ -43,6 +43,7 @@ class MainActivity : Activity() {
     }
 
     private lateinit var edtSo: EditText
+    private var vuaGoi = false // đã bấm gọi, xoá số khi rời màn hình này
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
     private var nhatKy = listOf<CuocGoi>()
@@ -220,6 +221,15 @@ class MainActivity : Activity() {
         nhanSo(intent)
     }
 
+    // Xoá lúc màn hình cuộc gọi đã che app, để số không biến mất ngay trước mắt
+    override fun onStop() {
+        super.onStop()
+        if (vuaGoi) {
+            vuaGoi = false
+            edtSo.text.clear()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         veNutGoi()
@@ -359,6 +369,7 @@ class MainActivity : Activity() {
         val tuyChon = Bundle()
         if (sim != null) tuyChon.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, sim)
         getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", so, null), tuyChon)
+        vuaGoi = true
     }
 
     /** Đọc nhật ký cuộc gọi thật của máy. */
