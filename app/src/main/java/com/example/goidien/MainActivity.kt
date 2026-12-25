@@ -9,6 +9,12 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.provider.CallLog
+import android.text.Editable
+import android.text.TextWatcher
+import android.widget.TextView
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
@@ -28,17 +34,54 @@ class MainActivity : Activity() {
     private lateinit var edtSo: EditText
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
+    private var nhatKy = listOf<CuocGoi>()
+    private var chiGoiNho = false
+    private lateinit var oTimSo: EditText
+    private lateinit var khongCo: TextView
+    private lateinit var tabGanDay: TextView
+    private lateinit var tabGoiNho: TextView
+    private lateinit var banPhim: android.widget.LinearLayout
     private lateinit var hangGoi: android.widget.LinearLayout
     private lateinit var trang: ViewPager
     private lateinit var danhBa: DanhBa
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val goc = cot().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
+        val goc = cot().apply {
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            isFocusableInTouchMode = true // không tự mở bàn phím ở ô tìm kiếm
+        }
+
+        goc.addView(chu("Gần đây", 26f).apply {
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            setTypeface(typeface, Typeface.BOLD)
+        }, -1, -2)
+
+        oTimSo = EditText(this).apply {
+            hint = "Tìm số"
+            textSize = 18f
+            isSingleLine = true
+            inputType = InputType.TYPE_CLASS_PHONE
+        }
+        goc.addView(oTimSo, -1, -2)
+
+        tabGanDay = chu("Gần đây", 17f).apply { setOnClickListener { chonTab(false) } }
+        tabGoiNho = chu("Cuộc gọi nhỡ", 17f).apply { setOnClickListener { chonTab(true) } }
+        goc.addView(hang().apply {
+            addView(tabGanDay, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            addView(tabGoiNho, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+        }, -1, -2)
 
         lichSu = ListView(this)
-        lichSu.setOnItemClickListener { _, _, i, _ -> edtSo.setText(soTrongLichSu[i]) }
+        lichSu.setOnItemClickListener { _, _, i, _ ->
+            edtSo.setText(soTrongLichSu[i])
+            edtSo.setSelection(edtSo.text.length)
+            thoiTim()
+        }
         goc.addView(lichSu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        khongCo = chu("Không có cuộc gọi nào", 16f)
+        goc.addView(khongCo, -1, -2)
+        banPhim = cot()
 
         edtSo = EditText(this).apply {
             hint = "Nhập số"
@@ -57,16 +100,28 @@ class MainActivity : Activity() {
         val dongSo = hang().apply { gravity = Gravity.CENTER_VERTICAL }
         dongSo.addView(edtSo, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
         dongSo.addView(xoa, android.widget.LinearLayout.LayoutParams(dp(64), dp(60)))
-        goc.addView(dongSo)
+        banPhim.addView(dongSo)
 
         for (dong in listOf("123", "456", "789", "*0#")) {
             val h = hang()
             for (k in dong) h.addView(nut(k.toString()) { chen(k.toString()) }, deu(60))
-            goc.addView(h)
+            banPhim.addView(h)
         }
 
         hangGoi = hang().apply { gravity = Gravity.CENTER }
-        goc.addView(hangGoi)
+        banPhim.addView(hangGoi)
+        goc.addView(banPhim, -1, -2)
+
+        // Đang tìm thì ẩn bàn phím số để danh sách có chỗ
+        oTimSo.setOnFocusChangeListener { _, coFocus ->
+            banPhim.visibility = if (coFocus) View.GONE else View.VISIBLE
+        }
+        oTimSo.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) = locLichSu()
+        })
+        chonTab(false)
         veNutGoi()
 
         danhBa = DanhBa(this) { so ->
@@ -89,6 +144,7 @@ class MainActivity : Activity() {
         }
         trang.addOnPageChangeListener(object : ViewPager.SimpleOnPageChangeListener() {
             override fun onPageSelected(position: Int) {
+                oTimSo.clearFocus()
                 if (position == 0) {
                     getSystemService(InputMethodManager::class.java)
                         .hideSoftInputFromWindow(trang.windowToken, 0)
@@ -222,10 +278,49 @@ class MainActivity : Activity() {
     /** Đọc nhật ký cuộc gọi thật của máy. */
     private fun taiLichSu() {
         if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return
-        val ds = docNhatKy().take(50)
+        nhatKy = docNhatKy()
+        locLichSu()
+    }
+
+    /** Lọc theo tab đang chọn và số đang tìm. */
+    private fun locLichSu() {
+        fun chuSo(x: String) = x.filter { it.isDigit() || it in "+*#" }.replaceFirst("+84", "0")
+        val tu = chuSo(oTimSo.text.toString())
+        val ds = nhatKy.asSequence()
+            .filter { !chiGoiNho || it.loai == CallLog.Calls.MISSED_TYPE }
+            .filter { tu.isEmpty() || chuSo(it.so).contains(tu) }
+            .take(100)
+            .toList()
         soTrongLichSu.clear()
         soTrongLichSu.addAll(ds.map { it.so })
         lichSu.adapter = LichSuAdapter(this, ds)
+        khongCo.visibility = if (ds.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    private fun chonTab(goiNho: Boolean) {
+        chiGoiNho = goiNho
+        for ((tab, chon) in listOf(tabGanDay to !goiNho, tabGoiNho to goiNho)) {
+            tab.setTypeface(null, if (chon) Typeface.BOLD else Typeface.NORMAL)
+            tab.alpha = if (chon) 1f else 0.5f
+            tab.paintFlags = if (chon) tab.paintFlags or Paint.UNDERLINE_TEXT_FLAG
+            else tab.paintFlags and Paint.UNDERLINE_TEXT_FLAG.inv()
+        }
+        locLichSu()
+    }
+
+    private fun thoiTim() {
+        oTimSo.clearFocus()
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(oTimSo.windowToken, 0)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (oTimSo.hasFocus()) {
+            oTimSo.text.clear()
+            thoiTim()
+        } else {
+            super.onBackPressed()
+        }
     }
 
     private fun bao(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
