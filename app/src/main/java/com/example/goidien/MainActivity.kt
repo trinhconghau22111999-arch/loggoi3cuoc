@@ -419,8 +419,14 @@ class MainActivity : Activity() {
             return
         }
         // Chỉ tự gọi lại với số điện thoại thường, không lặp số khẩn cấp hay tổng đài ngắn
-        if (goiBaCuoc && so.count { it.isDigit() } >= 9 && so.none { it == '*' || it == '#' }) {
-            GoiLai.batDau(this, so, sim)
+        if ((goiBaCuoc || goiBaCuoc2) && so.count { it.isDigit() } >= 9 && so.none { it == '*' || it == '#' }) {
+            if (goiBaCuoc2) {
+                GoiLai.dung()
+                GoiLai2.batDau(this, so, sim)
+            } else {
+                GoiLai2.dung()
+                GoiLai.batDau(this, so, sim)
+            }
             vuaGoi = true
             return
         }
