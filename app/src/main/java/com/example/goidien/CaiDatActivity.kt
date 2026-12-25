@@ -80,7 +80,21 @@ class CaiDatActivity : Activity() {
                 recreate()
             }, khoang()
         )
-        // Mục "Luôn gọi số" ẩn khỏi giao diện Cài đặt; soCoDinh vẫn giữ nguyên nếu đã từng đặt trước đó
+        goc.addView(chu("Luôn gọi số", 20f).apply { kieuTieuDe() }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        val soHienTai = soCoDinh
+        goc.addView(chu(if (soHienTai.isEmpty()) "Đang tắt" else "Mọi lần bấm gọi sẽ gọi đến: $soHienTai", 15f), -1, -2)
+        val oSo = EditText(this).apply {
+            hint = "Nhập số cần luôn gọi"
+            setHintTextColor(CHU)
+            setTextColor(CHU)
+            setText(soHienTai)
+            inputType = InputType.TYPE_CLASS_PHONE
+            isSingleLine = true
+            gravity = android.view.Gravity.CENTER
+            background = khungNeon(NEON, NEN_PHIM)
+        }
+        goc.addView(oSo, khoang())
+        goc.addView(nut("Lưu", XANH) { luuSoCoDinh(oSo.text.toString()) }, khoang())
         setContentView(ScrollView(this).apply { addView(goc) })
         kiemTra()
     }
