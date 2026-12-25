@@ -11,3 +11,8 @@ var Context.soCoDinh: String
 var Context.daMoKhoaAn: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("mo_khoa_an", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("mo_khoa_an", v).apply()
+
+/** Tin nhắn soạn sẵn: bấm icon tin nhắn ở danh sách thì điền vào khung soạn. Trống thì không điền. */
+var Context.tinNhanSan: String
+    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getString("tin_nhan_san", "") ?: ""
+    set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putString("tin_nhan_san", v).apply()

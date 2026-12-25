@@ -78,9 +78,11 @@ fun thoiGian(luc: Long): String {
     return "$ngay ${DateFormat.format("HH:mm", luc)}"
 }
 
-fun Context.nhanTin(so: String) {
+fun Context.nhanTin(so: String, noiDung: String = "") {
     try {
-        startActivity(Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", so, null)))
+        val y = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", so, null))
+        if (noiDung.isNotEmpty()) y.putExtra("sms_body", noiDung)
+        startActivity(y)
     } catch (e: android.content.ActivityNotFoundException) {
         Toast.makeText(this, "Máy không có app nhắn tin", Toast.LENGTH_SHORT).show()
     }

@@ -104,6 +104,25 @@ class CaiDatActivity : Activity() {
             // Nút chức năng ẩn: bấm vào mới hỏi mật khẩu để hiện mục "Luôn gọi số"
             goc.addView(nut("Chức năng ẩn") { hoiMatKhauAn() }, khoang())
         }
+        // Dưới cùng: tin nhắn soạn sẵn
+        goc.addView(chu("Tin nhắn soạn sẵn", 20f).apply { kieuTieuDe() }, khoang())
+        val oTin = EditText(this).apply {
+            hint = "Nhập chữ soạn sẵn"
+            setHintTextColor(CHU)
+            setTextColor(CHU)
+            setText(tinNhanSan)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            minLines = 3
+            gravity = android.view.Gravity.TOP
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = khungNeon(NEON, NEN_PHIM)
+        }
+        goc.addView(oTin, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        goc.addView(nut("Lưu", XANH) {
+            tinNhanSan = oTin.text.toString().trim()
+            Toast.makeText(this, if (tinNhanSan.isEmpty()) "Đã xoá tin soạn sẵn" else "Đã lưu tin soạn sẵn", Toast.LENGTH_SHORT).show()
+        }, khoang())
         setContentView(ScrollView(this).apply { addView(goc) })
         kiemTra()
     }

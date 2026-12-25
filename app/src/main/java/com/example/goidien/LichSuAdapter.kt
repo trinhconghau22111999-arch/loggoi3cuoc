@@ -42,7 +42,7 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
             }, LinearLayout.LayoutParams(0, -2, 1f)) // chiếm hết phần trống để nút tin nhắn thẳng cột
             if (c.so.isNotEmpty()) {
                 addView(
-                    icon(R.drawable.ic_tin_nhan, "Nhắn tin") { ctx.nhanTin(c.so) },
+                    icon(R.drawable.ic_tin_nhan, "Nhắn tin") { ctx.nhanTin(c.so, ctx.tinNhanSan) },
                     LinearLayout.LayoutParams(ctx.dp(48), -2).apply { marginEnd = ctx.dp(32) }
                 )
             }
