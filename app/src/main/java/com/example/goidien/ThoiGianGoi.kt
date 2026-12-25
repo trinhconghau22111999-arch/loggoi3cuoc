@@ -85,6 +85,10 @@ object ThoiGianGoi {
     @Synchronized
     fun khoiPhuc(ctx: Context) {
         val f = fileGoc(ctx)
+        if (!f.exists()) { // luồng khác vừa khôi phục xong: không còn gì để làm
+            datTuDong(ctx, false)
+            return
+        }
         val ops = ArrayList<ContentProviderOperation>()
         f.forEachLine { dong ->
             val p = dong.split(' ')
