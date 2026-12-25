@@ -137,7 +137,7 @@ class MainActivity : Activity() {
 
         for (dong in listOf("123", "456", "789", "*0#")) {
             val h = hang()
-            for (k in dong) h.addView(nut(k.toString()) { chen(k.toString()) }, deu(60))
+            for (k in dong) h.addView(phim(k) { chen(it) }, deu(58))
             banPhim.addView(h)
         }
 
@@ -283,16 +283,12 @@ class MainActivity : Activity() {
     private fun veNutGoi() {
         hangGoi.removeAllViews()
         val sim = dsSim()
-        if (sim.size >= 2) {
-            sim.take(2).forEachIndexed { i, h ->
-                hangGoi.addView(nut("Gọi SIM ${i + 1}", XANH) { goi(h) }, deu(64))
-            }
-        } else {
-            hangGoi.addView(
-                nut("Gọi", XANH) { goi() },
-                android.widget.LinearLayout.LayoutParams(dp(160), dp(64)).apply { setMargins(0, dp(4), 0, dp(4)) }
-            )
-        }
+        val haiSim = sim.size >= 2
+        hangGoi.addView(
+            nutGoiTron(if (haiSim) 2 else 1) { i -> if (haiSim) goi(sim[i]) else goi() },
+            android.widget.LinearLayout.LayoutParams(dp(if (haiSim) 240 else 170), dp(60))
+                .apply { setMargins(0, dp(8), 0, dp(4)) }
+        )
     }
 
     private fun goi(sim: PhoneAccountHandle? = null) {
