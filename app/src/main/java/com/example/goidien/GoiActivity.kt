@@ -83,7 +83,7 @@ class GoiActivity : Activity() {
     private fun ve() {
         val call = CuocGoiService.cuocGoi
         if (call == null) {
-            if (GoiLai.dangCho || GoiLai2.dangCho || GoiLai3.dangCho) return veCho()
+            if (GoiLai.dangCho || GoiLai2.dangCho || GoiLai3.dangCho || GoiLai4.dangCho) return veCho()
             finish()
             return
         }
@@ -300,11 +300,13 @@ class GoiActivity : Activity() {
         goc.background = NenMo()
         goc.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
         val soCuoc = (when {
+            GoiLai4.dangChay -> GoiLai4.lan
             GoiLai3.dangChay -> GoiLai3.lan
             GoiLai2.dangChay -> GoiLai2.lan
             else -> GoiLai.lan
         }) + 1
         val tongCuoc = when {
+            GoiLai4.dangChay -> GoiLai4.TONG
             GoiLai3.dangChay -> GoiLai3.TONG
             GoiLai2.dangChay -> GoiLai2.TONG
             else -> GoiLai.TONG
@@ -315,16 +317,18 @@ class GoiActivity : Activity() {
             GoiLai.dung()
             GoiLai2.dung()
             GoiLai3.dung()
+            GoiLai4.dung()
             finish()
         }))
     }
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (GoiLai.dangCho || GoiLai2.dangCho || GoiLai3.dangCho) {
+        if (GoiLai.dangCho || GoiLai2.dangCho || GoiLai3.dangCho || GoiLai4.dangCho) {
             GoiLai.dung()
             GoiLai2.dung()
             GoiLai3.dung()
+            GoiLai4.dung()
         }
         super.onBackPressed()
     }
@@ -341,6 +345,7 @@ class GoiActivity : Activity() {
             }, LinearLayout.LayoutParams(-2, -2))
         } else {
             val dem = when {
+                GoiLai4.dangChay -> "Cuộc ${GoiLai4.lan}/${GoiLai4.TONG} • "
                 GoiLai3.dangChay -> "Cuộc ${GoiLai3.lan}/${GoiLai3.TONG} • "
                 GoiLai2.dangChay -> "Cuộc ${GoiLai2.lan}/${GoiLai2.TONG} • "
                 GoiLai.dangChay -> "Cuộc ${GoiLai.lan}/${GoiLai.TONG} • "
