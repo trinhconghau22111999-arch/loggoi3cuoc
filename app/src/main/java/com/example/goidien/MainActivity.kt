@@ -384,7 +384,15 @@ class MainActivity : Activity() {
 
     private fun goi(sim: PhoneAccountHandle? = null) {
         val so = edtSo.text.toString().trim()
-        if (so.isEmpty()) return
+        if (so.isEmpty()) {
+            // Lần bấm đầu chỉ điền số vừa gọi đi gần nhất, bấm thêm lần nữa mới gọi
+            nhatKy.firstOrNull { it.loai == CallLog.Calls.OUTGOING_TYPE && it.so.isNotEmpty() }?.let {
+                edtSo.setText(it.so)
+                edtSo.setSelection(edtSo.text.length)
+                thoiTim()
+            }
+            return
+        }
         if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             xinQuyen()
             return
