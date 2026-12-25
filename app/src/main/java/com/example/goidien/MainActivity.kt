@@ -85,6 +85,13 @@ class MainActivity : Activity() {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             kieuTieuDe()
         }
+        val nutTim = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_tim)
+            setColorFilter(NEON)
+            contentDescription = "Tìm số"
+            background = khungNeon(NEON, NEN_PHIM)
+            setOnClickListener { hienNutTim() }
+        }
         val banhRang = ImageButton(this).apply {
             setImageResource(R.drawable.ic_banh_rang)
             setColorFilter(NEON)
@@ -96,6 +103,7 @@ class MainActivity : Activity() {
         goc.addView(hangTieuDe.apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(tieuDe, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            addView(nutTim, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(8) })
             addView(banhRang, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)))
         }, -1, -2)
 
@@ -107,6 +115,7 @@ class MainActivity : Activity() {
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_PHONE
             showSoftInputOnFocus = false // gõ bằng bàn phím số của app
+            visibility = View.GONE // chỉ hiện khi bấm nút kính lúp
         }
         vungLichSu.addView(oTimSo, -1, -2)
 
@@ -566,6 +575,18 @@ class MainActivity : Activity() {
 
     private fun goiNhoTab(tab: TextView) = tab === tabGoiNho
 
+    /** Bấm nút kính lúp: hiện ô Tìm số và mở bàn phím; bấm lần nữa thì ẩn và quên từ khoá. */
+    private fun hienNutTim() {
+        if (oTimSo.visibility == View.VISIBLE) {
+            oTimSo.text.clear()
+            thoiTim()
+            oTimSo.visibility = View.GONE
+        } else {
+            oTimSo.visibility = View.VISIBLE
+            oTimSo.requestFocus() // gõ bằng bàn phím số của app, không mở bàn phím hệ thống
+        }
+    }
+
     private fun thoiTim() {
         oTimSo.clearFocus()
         getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(oTimSo.windowToken, 0)
@@ -576,6 +597,7 @@ class MainActivity : Activity() {
         if (oTimSo.hasFocus()) {
             oTimSo.text.clear()
             thoiTim()
+            oTimSo.visibility = View.GONE
         } else {
             super.onBackPressed()
         }
