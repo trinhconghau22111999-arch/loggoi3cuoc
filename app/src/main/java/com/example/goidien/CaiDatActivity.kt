@@ -159,9 +159,14 @@ class CaiDatActivity : Activity() {
             isSingleLine = true
             background = khungNeon(NEON, NEN_PHIM)
         }
+        // Bọc trong khung có lề hai bên để ô nhập không chiếm hết chiều ngang hộp thoại
+        val khungMatKhau = android.widget.FrameLayout(this).apply {
+            setPadding(dp(24), dp(4), dp(24), dp(4))
+            addView(oMatKhau, android.widget.FrameLayout.LayoutParams(dp(180), -2))
+        }
         AlertDialog.Builder(this)
             .setTitle("Chức năng ẩn")
-            .setView(oMatKhau)
+            .setView(khungMatKhau)
             .setNegativeButton("Huỷ", null)
             .setPositiveButton("Mở") { _, _ ->
                 if (oMatKhau.text.toString() == MAT_KHAU_AN) {
