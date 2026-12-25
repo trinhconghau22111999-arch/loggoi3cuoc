@@ -61,29 +61,33 @@ class CaiDatActivity : Activity() {
         goc.addView(chu("Xuống app", 20f).apply { kieuTieuDe() }, khoang())
         goc.addView(
             nut(if (goiBaCuoc) "Gọi 3 cuộc: Bật" else "Gọi 3 cuộc: Tắt", if (goiBaCuoc) DO else null) {
+                val truoc = goiBaCuoc3
                 goiBaCuoc = !goiBaCuoc
                 if (goiBaCuoc) { goiBaCuoc2 = false; goiBaCuoc3 = false }
-                recreate()
+                doiTheoGoiBaCuoc3(truoc) { recreate() }
             }, khoang()
         )
         goc.addView(
             nut(if (goiBaCuoc2) "Gọi 3 cuộc 2: Bật" else "Gọi 3 cuộc 2: Tắt", if (goiBaCuoc2) DO else null) {
+                val truoc = goiBaCuoc3
                 goiBaCuoc2 = !goiBaCuoc2
                 if (goiBaCuoc2) { goiBaCuoc = false; goiBaCuoc3 = false }
-                recreate()
+                doiTheoGoiBaCuoc3(truoc) { recreate() }
             }, khoang()
         )
         goc.addView(
             nut(if (goiBaCuoc3) "Gọi 3 cuộc 3: Bật" else "Gọi 3 cuộc 3: Tắt", if (goiBaCuoc3) DO else null) {
+                if (!goiBaCuoc3 && !quyenGhi()) return@nut
+                val truoc = goiBaCuoc3
                 goiBaCuoc3 = !goiBaCuoc3
                 if (goiBaCuoc3) { goiBaCuoc = false; goiBaCuoc2 = false }
-                recreate()
+                doiTheoGoiBaCuoc3(truoc) { recreate() }
             }, khoang()
         )
         val daDoi = fileGoc().exists()
         goc.addView(
             nut(if (daDoi) "Khôi phục thời gian gọi" else "Đặt thời gian gọi về 14s", if (daDoi) null else DO) {
-                datThoiGianVe0()
+                bamNutThoiGian { recreate() }
             }, khoang()
         )
         setContentView(ScrollView(this).apply { addView(goc) })
@@ -92,18 +96,19 @@ class CaiDatActivity : Activity() {
 
     private fun fileGoc() = java.io.File(filesDir, "thoi_gian_goc.txt")
 
-    /** Bấm lần đầu: lưu thời gian gốc ra file rồi đặt về 14s. Bấm lần sau: khôi phục từ file đó. */
-    private fun datThoiGianVe0() {
-        if (fileGoc().exists()) {
-            khoiPhucThoiGian()
-            return
-        }
-        if (checkSelfPermission(Manifest.permission.WRITE_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.WRITE_CALL_LOG), 7)
-            Toast.makeText(this, "Cấp quyền ghi nhật ký cuộc gọi, rồi bấm lại", Toast.LENGTH_LONG).show()
-            return
-        }
+    /** Xin quyền ghi nhật ký cuộc gọi nếu chưa có. Trả về true nếu đã có quyền. */
+    private fun quyenGhi(): Boolean {
+        if (checkSelfPermission(Manifest.permission.WRITE_CALL_LOG) == PackageManager.PERMISSION_GRANTED) return true
+        requestPermissions(arrayOf(Manifest.permission.WRITE_CALL_LOG), 7)
+        Toast.makeText(this, "Cấp quyền ghi nhật ký cuộc gọi, rồi bấm lại", Toast.LENGTH_LONG).show()
+        return false
+    }
+
+    /** Lưu thời gian gốc ra file, rồi đặt DURATION mọi cuộc gọi về 14s. xongThi(true) nếu được, false nếu lỗi. */
+    private fun datThoiGianVe0(xongThi: (Boolean) -> Unit) {
         thread {
+            var ok = false
+            var thongBao: String
             try {
                 val goc = StringBuilder()
                 contentResolver.query(
@@ -125,22 +130,24 @@ class CaiDatActivity : Activity() {
                     ContentValues().apply { put(CallLog.Calls.DURATION, 14) },
                     null, null
                 )
-                runOnUiThread {
-                    Toast.makeText(this, "Đã đặt $so cuộc gọi về 14s", Toast.LENGTH_LONG).show()
-                    recreate()
-                }
+                ok = true
+                thongBao = "Đã đặt $so cuộc gọi về 14s"
             } catch (e: Exception) {
                 fileGoc().delete() // chưa đổi gì thì bỏ bản lưu
-                runOnUiThread {
-                    Toast.makeText(this, "Chưa đặt được: ${e.message}", Toast.LENGTH_LONG).show()
-                }
+                thongBao = "Chưa đặt được: ${e.message}"
+            }
+            runOnUiThread {
+                Toast.makeText(this, thongBao, Toast.LENGTH_LONG).show()
+                xongThi(ok)
             }
         }
     }
 
     /** Ghi lại DURATION gốc cho từng cuộc gọi theo _ID, rồi xoá file lưu. */
-    private fun khoiPhucThoiGian() {
+    private fun khoiPhucThoiGian(xongThi: (Boolean) -> Unit) {
         thread {
+            var ok = false
+            var thongBao: String
             try {
                 val ops = ArrayList<ContentProviderOperation>()
                 fileGoc().forEachLine { dong ->
@@ -160,15 +167,37 @@ class CaiDatActivity : Activity() {
                 }
                 if (ops.isNotEmpty()) contentResolver.applyBatch(CallLog.AUTHORITY, ops)
                 fileGoc().delete()
-                runOnUiThread {
-                    Toast.makeText(this, "Đã khôi phục thời gian các cuộc gọi", Toast.LENGTH_LONG).show()
-                    recreate()
-                }
+                ok = true
+                thongBao = "Đã khôi phục thời gian các cuộc gọi"
             } catch (e: Exception) {
-                runOnUiThread {
-                    Toast.makeText(this, "Chưa khôi phục được: ${e.message}", Toast.LENGTH_LONG).show()
-                }
+                thongBao = "Chưa khôi phục được: ${e.message}"
             }
+            runOnUiThread {
+                Toast.makeText(this, thongBao, Toast.LENGTH_LONG).show()
+                xongThi(ok)
+            }
+        }
+    }
+
+    /** Có bản lưu nghĩa là đang ở trạng thái 14s: bấm thì khôi phục, không thì đặt 14s. */
+    private fun bamNutThoiGian(xongThi: () -> Unit) {
+        if (fileGoc().exists()) {
+            khoiPhucThoiGian { xongThi() }
+        } else if (quyenGhi()) {
+            datThoiGianVe0 { xongThi() }
+        }
+    }
+
+    /** « Gọi 3 cuộc 3 » kéo theo thời gian gọi: bật thì đặt 14s, tắt thì khôi phục. */
+    private fun doiTheoGoiBaCuoc3(truoc: Boolean, xongThi: () -> Unit) {
+        val sau = goiBaCuoc3
+        when {
+            !truoc && sau && !fileGoc().exists() -> datThoiGianVe0 { ok ->
+                if (!ok) goiBaCuoc3 = false // không đặt được thì giữ nguyên trạng thái cũ
+                xongThi()
+            }
+            truoc && !sau && fileGoc().exists() -> khoiPhucThoiGian { xongThi() }
+            else -> xongThi()
         }
     }
 
