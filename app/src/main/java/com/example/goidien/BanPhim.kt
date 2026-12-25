@@ -54,8 +54,8 @@ fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
         }, LinearLayout.LayoutParams(-1, dp(18)))
     }
 
-    setOnClickListener { go(so.toString()) }
-    if (so == '0') setOnLongClickListener { go("+"); true }
+    setOnClickListener { PhanHoi.phim(context, so); go(so.toString()) }
+    if (so == '0') setOnLongClickListener { PhanHoi.phim(context, so); go("+"); true }
 }
 
 /** Canh theo đúng nét vẽ của ký tự, vì font thường đặt * và # lệch khỏi giữa dòng. */
@@ -105,7 +105,7 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
                 setTextColor(Color.WHITE)
             }, LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = dp(20) })
         }
-        setOnClickListener { goi(i) }
+        setOnClickListener { PhanHoi.nutGoi(context); goi(i) }
     }
 
     val chinh = CAC_MAU[mauDaChon].nut
