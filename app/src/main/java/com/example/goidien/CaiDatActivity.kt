@@ -41,7 +41,7 @@ class CaiDatActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         apGiaoDien()
         super.onCreate(savedInstanceState)
-        val goc = cot().apply { setPadding(dp(16), dp(24), dp(16), dp(24)) }
+        val goc = cot().apply { setPadding(dp(16), dp(8), dp(16), dp(24)) } // bớt khoảng trắng thừa phía trên
         goc.addView(chu("Cài đặt", 26f).apply { kieuTieuDe() }, -1, -2)
         goc.addView(chu("Phiên bản đang dùng: $banDangDung", 18f), -1, -2)
         trangThai = chu("", 15f).apply { setTextColor(NEON) }
