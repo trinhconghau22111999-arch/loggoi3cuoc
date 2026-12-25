@@ -33,6 +33,7 @@ class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : B
             addView(TextView(ctx).apply {
                 text = "$loai • ${thoiGian(c.luc)} • ${DateUtils.formatElapsedTime(c.giay)}"
                 textSize = 14f
+                setTextColor(CHU) // trắng trên nền đen, đậm trên nền trắng
             }, LinearLayout.LayoutParams(-2, -2))
             if (c.so.isNotEmpty()) {
                 addView(icon(R.drawable.ic_tin_nhan, "Nhắn tin") { ctx.nhanTin(c.so) })

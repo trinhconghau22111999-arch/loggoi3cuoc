@@ -96,6 +96,7 @@ class MainActivity : Activity() {
         vungLichSu = cot()
         oTimSo = EditText(this).apply {
             hint = "Tìm số"
+            setHintTextColor(CHU)
             textSize = 18f
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_PHONE
