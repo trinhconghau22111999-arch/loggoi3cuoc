@@ -47,6 +47,7 @@ fun Activity.apGiaoDien() {
     NEN = if (trang) Color.WHITE else Color.rgb(11, 15, 26)
     NEN_PHIM = if (trang) Color.rgb(238, 241, 246) else Color.rgb(20, 27, 45)
     CHU = if (trang) Color.rgb(20, 27, 45) else Color.WHITE
+    BONG = if (trang) 0f else 1f
     NEON = if (trang) mau.nenTrang else mau.nenDen
     setTheme(if (trang) R.style.GiaoDienSang else R.style.GiaoDienGame)
     theme.applyStyle(mau.kieu, true)

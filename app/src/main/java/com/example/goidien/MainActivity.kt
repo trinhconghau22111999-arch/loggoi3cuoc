@@ -468,7 +468,7 @@ class MainActivity : Activity() {
             tab.setTypeface(null, if (chon) Typeface.BOLD else Typeface.NORMAL)
             val mau = if (goiNhoTab(tab)) DO else NEON
             tab.setTextColor(if (chon) mau else Color.GRAY)
-            tab.setShadowLayer(if (chon) 16f else 0f, 0f, 0f, mau)
+            tab.setShadowLayer((if (chon) 16f else 0f) * BONG, 0f, 0f, mau)
             tab.paintFlags = if (chon) tab.paintFlags or Paint.UNDERLINE_TEXT_FLAG
             else tab.paintFlags and Paint.UNDERLINE_TEXT_FLAG.inv()
         }

@@ -36,7 +36,7 @@ fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
         textSize = 30f
         setTextColor(CHU)
         typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
-        setShadowLayer(14f, 0f, 0f, NEON)
+        setShadowLayer((14f) * BONG, 0f, 0f, NEON)
         includeFontPadding = false
         gravity = Gravity.CENTER
     }, LinearLayout.LayoutParams(-1, dp(38)))
@@ -64,7 +64,7 @@ private class KyTuGiua(context: Context, private val kyTu: String, co: Float) : 
         textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, co, context.resources.displayMetrics)
         color = CHU
         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        setShadowLayer(14f, 0f, 0f, NEON)
+        setShadowLayer((14f) * BONG, 0f, 0f, NEON)
     }
     private val khung = Rect()
 

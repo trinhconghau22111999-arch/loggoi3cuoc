@@ -49,6 +49,7 @@ var NEN = Color.rgb(11, 15, 26)
 var NEN_PHIM = Color.rgb(20, 27, 45)
 var NEON = Color.rgb(0, 229, 255)
 var CHU = Color.WHITE
+var BONG = 1f // 0 trên nền trắng: bỏ hiệu ứng phát sáng
 val XANH = Color.rgb(0, 230, 118)
 val DO = Color.rgb(255, 61, 90)
 
@@ -68,5 +69,5 @@ fun TextView.kieuTieuDe() {
     typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
     letterSpacing = 0.12f
     setTextColor(NEON)
-    setShadowLayer(18f, 0f, 0f, NEON)
+    setShadowLayer((18f) * BONG, 0f, 0f, NEON)
 }
