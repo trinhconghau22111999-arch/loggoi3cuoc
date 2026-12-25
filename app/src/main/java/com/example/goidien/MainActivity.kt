@@ -10,6 +10,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.CallLog
+import android.telecom.PhoneAccount
+import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.text.InputType
 import android.text.format.DateFormat
@@ -25,6 +27,7 @@ class MainActivity : Activity() {
     private lateinit var edtSo: EditText
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
+    private lateinit var hangGoi: android.widget.LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,9 +62,9 @@ class MainActivity : Activity() {
             goc.addView(h)
         }
 
-        val duoi = hang()
-        duoi.addView(nut("Gọi", XANH) { goi() }, deu(64))
-        goc.addView(duoi)
+        hangGoi = hang().apply { gravity = Gravity.CENTER }
+        goc.addView(hangGoi)
+        veNutGoi()
 
         setContentView(goc)
         nhanSo(intent)
@@ -75,6 +78,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        veNutGoi()
         taiLichSu()
     }
 
@@ -124,7 +128,11 @@ class MainActivity : Activity() {
     }
 
     private fun xinQuyen() {
-        val ds = mutableListOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALL_LOG)
+        val ds = mutableListOf(
+            Manifest.permission.CALL_PHONE,
+            Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.READ_PHONE_STATE
+        )
         if (Build.VERSION.SDK_INT >= 33) ds.add(Manifest.permission.POST_NOTIFICATIONS)
         val thieu = ds.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (thieu.isNotEmpty()) requestPermissions(thieu.toTypedArray(), 2)
@@ -132,19 +140,49 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, quyen: Array<out String>, kq: IntArray) {
         super.onRequestPermissionsResult(code, quyen, kq)
+        veNutGoi()
         taiLichSu()
     }
 
     // ---- Gọi và lịch sử ----
 
-    private fun goi() {
+    /** Danh sách SIM gọi được; rỗng nếu chưa có quyền đọc trạng thái máy. */
+    private fun dsSim(): List<PhoneAccountHandle> {
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
+            return emptyList()
+        }
+        val tm = getSystemService(TelecomManager::class.java)
+        return tm.callCapablePhoneAccounts.filter {
+            tm.getPhoneAccount(it)?.hasCapabilities(PhoneAccount.CAPABILITY_SIM_SUBSCRIPTION) == true
+        }
+    }
+
+    /** 1 SIM: một nút Gọi ở giữa. 2 SIM: Gọi SIM 1 và Gọi SIM 2. */
+    private fun veNutGoi() {
+        hangGoi.removeAllViews()
+        val sim = dsSim()
+        if (sim.size >= 2) {
+            sim.take(2).forEachIndexed { i, h ->
+                hangGoi.addView(nut("Gọi SIM ${i + 1}", XANH) { goi(h) }, deu(64))
+            }
+        } else {
+            hangGoi.addView(
+                nut("Gọi", XANH) { goi() },
+                android.widget.LinearLayout.LayoutParams(dp(160), dp(64)).apply { setMargins(0, dp(4), 0, dp(4)) }
+            )
+        }
+    }
+
+    private fun goi(sim: PhoneAccountHandle? = null) {
         val so = edtSo.text.toString().trim()
         if (so.isEmpty()) return
         if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
             xinQuyen()
             return
         }
-        getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", so, null), Bundle())
+        val tuyChon = Bundle()
+        if (sim != null) tuyChon.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, sim)
+        getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", so, null), tuyChon)
     }
 
     /** Đọc nhật ký cuộc gọi thật của máy. */
