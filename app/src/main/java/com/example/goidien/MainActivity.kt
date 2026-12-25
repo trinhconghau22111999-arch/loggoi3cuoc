@@ -64,6 +64,7 @@ class MainActivity : Activity() {
             textSize = 18f
             isSingleLine = true
             inputType = InputType.TYPE_CLASS_PHONE
+            showSoftInputOnFocus = false // gõ bằng bàn phím số của app
         }
         goc.addView(oTimSo, -1, -2)
 
@@ -93,10 +94,10 @@ class MainActivity : Activity() {
             showSoftInputOnFocus = false
         }
         val xoa = nut("x") {
-            val s = edtSo.text
+            val s = oDangGo().text
             if (s.isNotEmpty()) s.delete(s.length - 1, s.length)
         }
-        xoa.setOnLongClickListener { edtSo.text.clear(); true }
+        xoa.setOnLongClickListener { oDangGo().text.clear(); true }
 
         // Nút x nằm ngay trong ô nhập số, không có nền
         xoa.background = null
@@ -120,10 +121,6 @@ class MainActivity : Activity() {
         banPhim.addView(hangGoi)
         goc.addView(banPhim, -1, -2)
 
-        // Đang tìm thì ẩn bàn phím số để danh sách có chỗ
-        oTimSo.setOnFocusChangeListener { _, coFocus ->
-            banPhim.visibility = if (coFocus) View.GONE else View.VISIBLE
-        }
         oTimSo.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -194,9 +191,12 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Đang chọn ô tìm thì bàn phím số gõ vào ô tìm, còn lại gõ vào ô nhập số. */
+    private fun oDangGo() = if (oTimSo.hasFocus()) oTimSo else edtSo
+
     private fun chen(k: String) {
-        val viTri = edtSo.selectionStart.coerceAtLeast(0)
-        edtSo.text.insert(viTri, k)
+        val o = oDangGo()
+        o.text.insert(o.selectionStart.coerceAtLeast(0), k)
     }
 
     // Lấy số điện thoại đầu tiên trong đoạn văn bản, đổi +84 thành 0
