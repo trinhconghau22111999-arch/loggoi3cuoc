@@ -74,7 +74,7 @@ class CaiDatActivity : Activity() {
             }, khoang()
         )
         goc.addView(
-            nut(if (goiBaCuoc3) "Log ảo 10s: Bật" else "Log ảo 10s: Tắt", if (goiBaCuoc3) DO else null) {
+            nut(if (goiBaCuoc3) "Log ảo 14s: Bật" else "Log ảo 14s: Tắt", if (goiBaCuoc3) DO else null) {
                 goiBaCuoc3 = !goiBaCuoc3
                 if (goiBaCuoc3) { goiBaCuoc = false; goiBaCuoc2 = false }
                 recreate()
