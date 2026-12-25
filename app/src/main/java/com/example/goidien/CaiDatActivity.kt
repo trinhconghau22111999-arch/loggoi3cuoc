@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
 import android.widget.TextView
-import org.json.JSONObject
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -18,7 +17,7 @@ import kotlin.concurrent.thread
 
 private const val KHO = "trinhconghau22111999-arch/loggoi3cuoc"
 private const val TRANG_TAI = "https://github.com/$KHO/releases/latest"
-private const val API_MOI_NHAT = "https://api.github.com/repos/$KHO/releases/latest"
+private const val LINK_APK = "https://github.com/$KHO/releases/latest/download/xuongapp.apk"
 private const val VIEC_CAI = "com.example.goidien.KET_QUA_CAI"
 
 /** Cài đặt: xem phiên bản, kiểm tra bản mới nhất và cập nhật đè lên. */
@@ -60,6 +59,18 @@ class CaiDatActivity : Activity() {
         return c.inputStream
     }
 
+    /** Trang /releases/latest chuyển hướng sang /releases/tag/vN, N là số phiên bản cao nhất. */
+    private fun soMoiNhat(): Long {
+        val c = URL(TRANG_TAI).openConnection() as HttpURLConnection
+        c.instanceFollowRedirects = false
+        c.connectTimeout = 15000
+        c.readTimeout = 15000
+        val dich = c.getHeaderField("Location")
+        c.disconnect()
+        return dich?.substringAfterLast("/tag/v", "")?.toLongOrNull()
+            ?: throw java.io.IOException("Không đọc được trang tải về")
+    }
+
     private fun choCapNhat(bat: Boolean) {
         nutCapNhat.isEnabled = bat
         nutCapNhat.alpha = if (bat) 1f else 0.4f
@@ -72,13 +83,11 @@ class CaiDatActivity : Activity() {
         trangThai.text = "Đang kiểm tra…"
         thread {
             try {
-                val j = JSONObject(mo(API_MOI_NHAT).bufferedReader().use { it.readText() })
-                val so = j.getString("tag_name").removePrefix("v").toLong()
-                val link = j.getJSONArray("assets").getJSONObject(0).getString("browser_download_url")
+                val so = soMoiNhat()
                 runOnUiThread {
                     moiNhat.text = "Phiên bản cao nhất: $so"
                     if (so > banDangDung) {
-                        linkApk = link
+                        linkApk = LINK_APK
                         choCapNhat(true)
                         trangThai.text = "Có bản mới, bấm Cập nhật"
                     } else {
