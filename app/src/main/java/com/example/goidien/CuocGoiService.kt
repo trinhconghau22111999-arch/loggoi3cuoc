@@ -47,6 +47,12 @@ class CuocGoiService : InCallService() {
         luotCuoc++
         thoiDiemCuoc = System.currentTimeMillis()
         cuocGoi = call
+        if (call.details.callDirection == Call.Details.DIRECTION_OUTGOING) {
+            val nhap = soDaGoi
+            if (nhap.isNotEmpty() && cungSo(call.details.handle?.schemeSpecificPart.orEmpty(), nhap)) {
+                luuSoNhap(thoiDiemCuoc, nhap)
+            }
+        }
         call.registerCallback(theoDoi)
         GoiLai.themCuoc(call)
         GoiLai2.themCuoc(call)
