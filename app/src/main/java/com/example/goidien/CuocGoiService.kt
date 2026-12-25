@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.SystemClock
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
@@ -18,7 +19,21 @@ class CuocGoiService : InCallService() {
         var trangGoiDangMo = false
         var luotCuoc = 0L // tăng mỗi khi có cuộc gọi mới, để biết có cuộc mới chen vào không
         var thoiDiemCuoc = 0L // lúc cuộc gọi gần nhất được thêm vào
-        var soDaGoi = "" // số người dùng vừa bấm gọi, màn hình gọi hiện đúng số này
+        var soDaGoi = "" // số app vừa gọi đi gần nhất
+            private set
+        private var choGan = false // soDaGoi chưa được gắn vào cuộc nào
+        private var lucBam = 0L
+        private val soCuaCuoc = HashMap<Call, String>() // số app đã gọi, theo từng cuộc
+
+        /** Gọi ngay trước placeCall: ghi lại số app sắp gọi. */
+        fun nhoSo(so: String) {
+            soDaGoi = so
+            choGan = true
+            lucBam = SystemClock.elapsedRealtime()
+        }
+
+        /** Số để hiển thị: số app đã gọi; cuộc đến hoặc gọi từ app khác thì lấy số hệ thống. */
+        fun soHien(call: Call): String? = soCuaCuoc[call] ?: call.details.handle?.schemeSpecificPart
     }
 
     private val thanhNoi by lazy { ThanhNoi(this) }
@@ -48,6 +63,9 @@ class CuocGoiService : InCallService() {
         thoiDiemCuoc = System.currentTimeMillis()
         cuocGoi = call
         if (call.details.callDirection == Call.Details.DIRECTION_OUTGOING) {
+            // Mỗi lần bấm gọi chỉ gắn cho một cuộc, quá 30 giây thì bỏ
+            if (choGan && SystemClock.elapsedRealtime() - lucBam < 30_000L) soCuaCuoc[call] = soDaGoi
+            choGan = false
             val nhap = soDaGoi
             if (nhap.isNotEmpty() && cungSo(call.details.handle?.schemeSpecificPart.orEmpty(), nhap)) {
                 luuSoNhap(thoiDiemCuoc, nhap)
@@ -64,6 +82,7 @@ class CuocGoiService : InCallService() {
 
     override fun onCallRemoved(call: Call) {
         call.unregisterCallback(theoDoi)
+        soCuaCuoc.remove(call)
         GoiLai.boCuoc(call)
         GoiLai2.boCuoc(call)
         GoiLai3.boCuoc(call)
@@ -106,7 +125,7 @@ class CuocGoiService : InCallService() {
         val tb = Notification.Builder(this, kenh)
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle(if (dangDo) "Cuộc gọi đến" else "Đang trong cuộc gọi")
-            .setContentText(call.details.handle?.schemeSpecificPart ?: "Số ẩn")
+            .setContentText(soHien(call) ?: "Số ẩn")
             .setCategory(Notification.CATEGORY_CALL)
             .setOngoing(true)
             .setContentIntent(mo)

@@ -96,16 +96,13 @@ class GoiActivity : Activity() {
         val nay = listOf(
             kieu, am?.route, am?.supportedRouteMask,
             call, call.state, call.details.connectTimeMillis, call.details.callCapabilities,
-            call.details.handle, call.details.accountHandle, am?.isMuted, loa, hienBanSo, soDaBam
+            CuocGoiService.soHien(call), call.details.accountHandle, am?.isMuted, loa, hienBanSo, soDaBam
         )
         if (nay == daVe) return
         daVe = nay
         goc.removeAllViews()
         apNen()
-        // Cuộc gọi đi: luôn hiện đúng số đã nhập trước khi bấm gọi. Cuộc gọi đến: số của người gọi.
-        val soThat = if (call.details.callDirection == Call.Details.DIRECTION_OUTGOING &&
-            CuocGoiService.soDaGoi.isNotEmpty()
-        ) CuocGoiService.soDaGoi else call.details.handle?.schemeSpecificPart
+        val soThat = CuocGoiService.soHien(call)
         val so = soThat ?: "Số ẩn"
 
         // Dòng tên phía trên số; chưa lưu danh bạ thì để trống
@@ -312,6 +309,7 @@ class GoiActivity : Activity() {
             GoiLai2.dangChay -> GoiLai2.TONG
             else -> GoiLai.TONG
         }
+        goc.addView(chuGoi(CuocGoiService.soDaGoi, 40f), -1, -2)
         goc.addView(chuGoi("Không bắt máy. Đang gọi cuộc $soCuoc/$tongCuoc…", 20f), -1, -2)
         goc.addView(View(this), LinearLayout.LayoutParams(-1, 0, 1f))
         goc.addView(hangNut(tron(R.drawable.ic_ket_thuc, "Dừng gọi", nen = DO) {

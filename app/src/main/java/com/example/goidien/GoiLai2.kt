@@ -75,6 +75,7 @@ object GoiLai2 {
         lucGoi = SystemClock.elapsedRealtime()
         val tuyChon = Bundle()
         sim?.let { tuyChon.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
+        CuocGoiService.nhoSo(so)
         try {
             ctx.getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", so, null), tuyChon)
         } catch (e: SecurityException) {

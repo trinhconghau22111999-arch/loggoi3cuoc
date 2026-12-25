@@ -45,7 +45,7 @@ class ThanhNoi(private val ctx: Context) {
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
 
-        val so = call.details.handle?.schemeSpecificPart
+        val so = CuocGoiService.soHien(call)
         val ten = so?.let { ctx.timTenDanhBa(it).firstOrNull() } ?: so ?: "Số ẩn"
         val thongTin = ctx.cot().apply {
             addView(chuTrang(ten, 17f))
