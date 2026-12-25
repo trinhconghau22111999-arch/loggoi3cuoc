@@ -7,7 +7,6 @@ import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.provider.BlockedNumberContract.BlockedNumbers
 import android.provider.CallLog
@@ -32,7 +31,7 @@ class ChiTietActivity : Activity() {
         so = intent.getStringExtra("so") ?: return finish()
         goc = cot().apply { setPadding(dp(16), dp(16), dp(16), dp(16)) }
         setContentView(ScrollView(this).apply {
-            setBackgroundColor(Color.rgb(242, 242, 242))
+            setBackgroundColor(NEN)
             isFillViewport = true
             addView(goc)
         })
@@ -45,9 +44,9 @@ class ChiTietActivity : Activity() {
 
     private fun ve() {
         goc.removeAllViews()
-        goc.addView(dong(so, 26f, Color.BLACK))
+        goc.addView(dong(so, 26f, NEON))
 
-        the().addView(dong("Tạo liên hệ mới", 18f, Color.BLACK).apply {
+        the().addView(dong("Tạo liên hệ mới", 18f, Color.WHITE).apply {
             setOnClickListener { taoLienHe() }
         })
 
@@ -62,7 +61,7 @@ class ChiTietActivity : Activity() {
         goc.addView(hang().apply {
             addView(dong("Nhật ký cuộc gọi", 16f, xam), LinearLayout.LayoutParams(0, -2, 1f))
             if (ds.isNotEmpty()) {
-                addView(dong("Xóa", 16f, Color.rgb(21, 101, 192)).apply {
+                addView(dong("Xóa", 16f, NEON).apply {
                     setOnClickListener { hoiXoa(ds) }
                 })
             }
@@ -74,7 +73,7 @@ class ChiTietActivity : Activity() {
             khung.addView(hang().apply {
                 gravity = Gravity.CENTER_VERTICAL
                 addView(cot().apply {
-                    addView(dong(thoiGian(c.luc), 18f, Color.BLACK).apply { setPadding(dp(8), dp(8), dp(8), 0) })
+                    addView(dong(thoiGian(c.luc), 18f, Color.WHITE).apply { setPadding(dp(8), dp(8), dp(8), 0) })
                     val muiTen = if (c.loai == CallLog.Calls.OUTGOING_TYPE) "↗" else "↙"
                     addView(dong("📞$muiTen ${c.so}", 14f, xam).apply { setPadding(dp(8), 0, dp(8), dp(8)) })
                 }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -105,10 +104,7 @@ class ChiTietActivity : Activity() {
     /** Khung trắng bo góc, thêm vào cuối trang. */
     private fun the(): LinearLayout {
         val t = cot().apply {
-            background = GradientDrawable().apply {
-                setColor(Color.WHITE)
-                cornerRadius = dp(20).toFloat()
-            }
+            background = khungNeon(Color.argb(120, 0, 229, 255), NEN_PHIM, 20)
             setPadding(dp(12), dp(6), dp(12), dp(6))
         }
         goc.addView(t, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })

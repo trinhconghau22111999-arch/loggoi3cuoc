@@ -42,7 +42,7 @@ class GoiActivity : Activity() {
             return
         }
         goc.removeAllViews()
-        goc.addView(chu(call.details.handle?.schemeSpecificPart ?: "Số ẩn", 34f))
+        goc.addView(chu(call.details.handle?.schemeSpecificPart ?: "Số ẩn", 34f).apply { kieuTieuDe() })
         goc.addView(chu(trangThai(call.state), 18f))
 
         val h = hang()

@@ -40,9 +40,10 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
     private val trong = ctx.chu("", 16f)
     private val tieuDe = ctx.chu("Danh bạ", 26f).apply {
         textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START
-        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        kieuTieuDe()
     }
     private val tongSo = ctx.chu("", 15f).apply {
+        setTextColor(TIM)
         textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START
         setPadding(ctx.dp(8), 0, ctx.dp(8), ctx.dp(4))
     }

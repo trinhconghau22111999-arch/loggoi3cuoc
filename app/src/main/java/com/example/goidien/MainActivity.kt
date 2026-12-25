@@ -65,7 +65,7 @@ class MainActivity : Activity() {
 
         goc.addView(chu("Gần đây", 26f).apply {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-            setTypeface(typeface, Typeface.BOLD)
+            kieuTieuDe()
         }, -1, -2)
 
         oTimSo = EditText(this).apply {
@@ -126,7 +126,7 @@ class MainActivity : Activity() {
         // Nút x nằm ngay trong ô nhập số, không có nền
         xoa.background = null
         xoa.stateListAnimator = null
-        xoa.setTextColor(Color.GRAY)
+        xoa.setTextColor(TIM)
         xoa.textSize = 24f
         // chừa hai bên bằng nhau để số vẫn ở giữa và không đè lên nút x
         edtSo.setPadding(dp(56), edtSo.paddingTop, dp(56), edtSo.paddingBottom)
@@ -339,12 +339,16 @@ class MainActivity : Activity() {
         chiGoiNho = goiNho
         for ((tab, chon) in listOf(tabGanDay to !goiNho, tabGoiNho to goiNho)) {
             tab.setTypeface(null, if (chon) Typeface.BOLD else Typeface.NORMAL)
-            tab.alpha = if (chon) 1f else 0.5f
+            val mau = if (goiNhoTab(tab)) DO else NEON
+            tab.setTextColor(if (chon) mau else Color.GRAY)
+            tab.setShadowLayer(if (chon) 16f else 0f, 0f, 0f, mau)
             tab.paintFlags = if (chon) tab.paintFlags or Paint.UNDERLINE_TEXT_FLAG
             else tab.paintFlags and Paint.UNDERLINE_TEXT_FLAG.inv()
         }
         locTuDau()
     }
+
+    private fun goiNhoTab(tab: TextView) = tab === tabGoiNho
 
     private fun thoiTim() {
         oTimSo.clearFocus()

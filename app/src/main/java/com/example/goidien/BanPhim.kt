@@ -5,7 +5,6 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
@@ -20,15 +19,16 @@ private val chuPhu = mapOf(
 /** Một phím: số to, chữ nhỏ bên dưới, không có nền. Giữ phím 0 để gõ dấu +. */
 fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
     gravity = Gravity.CENTER_HORIZONTAL
-    val hieuUng = TypedValue()
-    theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, hieuUng, true)
-    setBackgroundResource(hieuUng.resourceId)
+    background = khungNeon(Color.argb(150, 0, 229, 255), NEN_PHIM, 14)
+    setPadding(0, dp(1), 0, 0)
     contentDescription = so.toString()
 
     addView(TextView(context).apply {
         text = so.toString()
         textSize = if (so == '*') 40f else 30f
-        setTextColor(Color.BLACK)
+        setTextColor(Color.WHITE)
+        typeface = android.graphics.Typeface.create(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD)
+        setShadowLayer(14f, 0f, 0f, NEON)
         includeFontPadding = false
         gravity = Gravity.CENTER
     }, LinearLayout.LayoutParams(-1, dp(38)))
@@ -40,7 +40,7 @@ fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
         addView(TextView(context).apply {
             text = chuPhu[so].orEmpty()
             textSize = if (so == '0') 16f else 12f
-            setTextColor(Color.GRAY)
+            setTextColor(NEON)
             includeFontPadding = false
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(-1, dp(18)))
@@ -53,7 +53,7 @@ fun Context.phim(so: Char, go: (String) -> Unit): View = cot().apply {
 /** Nút gọi bo tròn màu xanh. 2 SIM thì chia hai nửa, mỗi nửa có số SIM. */
 fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
     background = GradientDrawable().apply {
-        setColor(Color.rgb(39, 198, 111))
+        setColor(NEN_PHIM)
         cornerRadius = dp(30).toFloat()
     }
     clipToOutline = true
@@ -62,7 +62,10 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
         gravity = Gravity.CENTER
         background = RippleDrawable(
             ColorStateList.valueOf(Color.argb(70, 255, 255, 255)),
-            android.graphics.drawable.ColorDrawable(mau), null
+            GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                if (i == 0) intArrayOf(Color.rgb(0, 200, 83), mau) else intArrayOf(Color.rgb(123, 31, 162), mau)
+            ), null
         )
         contentDescription = if (soSim >= 2) "Gọi SIM ${i + 1}" else "Gọi"
         addView(ImageView(context).apply { setImageResource(R.drawable.ic_goi) },
@@ -77,6 +80,6 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
         setOnClickListener { goi(i) }
     }
 
-    addView(nua(0, Color.rgb(39, 198, 111)), LinearLayout.LayoutParams(0, -1, 7f))
-    if (soSim >= 2) addView(nua(1, Color.rgb(28, 185, 97)), LinearLayout.LayoutParams(0, -1, 5f))
+    addView(nua(0, Color.rgb(0, 184, 212)), LinearLayout.LayoutParams(0, -1, 7f))
+    if (soSim >= 2) addView(nua(1, TIM), LinearLayout.LayoutParams(0, -1, 5f))
 }
