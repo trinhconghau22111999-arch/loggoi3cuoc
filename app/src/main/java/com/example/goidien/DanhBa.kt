@@ -33,11 +33,21 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         inputType = InputType.TYPE_CLASS_TEXT
     }
     private val trong = ctx.chu("", 16f)
+    private val tieuDe = ctx.chu("Danh bạ", 26f).apply {
+        textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+    }
+    private val tongSo = ctx.chu("", 15f).apply {
+        textAlignment = android.view.View.TEXT_ALIGNMENT_VIEW_START
+        setPadding(ctx.dp(8), 0, ctx.dp(8), ctx.dp(4))
+    }
     private val ds = ListView(ctx)
 
     val view: LinearLayout = ctx.cot().apply {
         setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(12))
         isFocusableInTouchMode = true
+        addView(tieuDe, -1, -2)
+        addView(tongSo, -1, -2)
         addView(oTim, -1, -2)
         addView(trong, -1, -2)
         addView(ds, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -74,6 +84,8 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
                 if (n != 0) n else soSanh.compare(x.ten, y.ten)
             }
         )
+        // Một số lưu dưới nhiều tên chỉ tính một lần
+        tongSo.text = "Tổng cộng ${tatCa.distinctBy { it.soTim }.size} số"
         loc()
     }
 
