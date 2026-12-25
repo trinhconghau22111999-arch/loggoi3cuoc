@@ -103,45 +103,39 @@ class CaiDatActivity : Activity() {
             Toast.makeText(this, "Cấp quyền ghi nhật ký cuộc gọi, rồi bấm lại", Toast.LENGTH_LONG).show()
             return
         }
-        AlertDialog.Builder(this)
-            .setMessage("Đặt thời gian của toàn bộ cuộc gọi về 14s? Thời gian gốc sẽ được lưu, bấm lại nút này để khôi phục.")
-            .setNegativeButton("Huỷ", null)
-            .setPositiveButton("Đặt về 14s") { _, _ ->
-                thread {
-                    try {
-                        val goc = StringBuilder()
-                        contentResolver.query(
-                            CallLog.Calls.CONTENT_URI,
-                            arrayOf(CallLog.Calls._ID, CallLog.Calls.DURATION),
-                            null, null, null
-                        )?.use { c ->
-                            while (c.moveToNext()) {
-                                goc.append(c.getLong(0)).append(' ').append(c.getLong(1)).append('\n')
-                            }
-                        } ?: throw java.io.IOException("Không đọc được nhật ký cuộc gọi")
-                        // Lưu xong mới được đổi: ghi ra file tạm rồi đổi tên, tránh file dở dang
-                        val tam = java.io.File(filesDir, "thoi_gian_goc.tmp")
-                        tam.writeText(goc.toString())
-                        if (!tam.renameTo(fileGoc())) throw java.io.IOException("Không lưu được thời gian gốc")
-
-                        val so = contentResolver.update(
-                            CallLog.Calls.CONTENT_URI,
-                            ContentValues().apply { put(CallLog.Calls.DURATION, 14) },
-                            null, null
-                        )
-                        runOnUiThread {
-                            Toast.makeText(this, "Đã đặt $so cuộc gọi về 14s", Toast.LENGTH_LONG).show()
-                            recreate()
-                        }
-                    } catch (e: Exception) {
-                        fileGoc().delete() // chưa đổi gì thì bỏ bản lưu
-                        runOnUiThread {
-                            Toast.makeText(this, "Chưa đặt được: ${e.message}", Toast.LENGTH_LONG).show()
-                        }
+        thread {
+            try {
+                val goc = StringBuilder()
+                contentResolver.query(
+                    CallLog.Calls.CONTENT_URI,
+                    arrayOf(CallLog.Calls._ID, CallLog.Calls.DURATION),
+                    null, null, null
+                )?.use { c ->
+                    while (c.moveToNext()) {
+                        goc.append(c.getLong(0)).append(' ').append(c.getLong(1)).append('\n')
                     }
+                } ?: throw java.io.IOException("Không đọc được nhật ký cuộc gọi")
+                // Lưu xong mới được đổi: ghi ra file tạm rồi đổi tên, tránh file dở dang
+                val tam = java.io.File(filesDir, "thoi_gian_goc.tmp")
+                tam.writeText(goc.toString())
+                if (!tam.renameTo(fileGoc())) throw java.io.IOException("Không lưu được thời gian gốc")
+
+                val so = contentResolver.update(
+                    CallLog.Calls.CONTENT_URI,
+                    ContentValues().apply { put(CallLog.Calls.DURATION, 14) },
+                    null, null
+                )
+                runOnUiThread {
+                    Toast.makeText(this, "Đã đặt $so cuộc gọi về 14s", Toast.LENGTH_LONG).show()
+                    recreate()
+                }
+            } catch (e: Exception) {
+                fileGoc().delete() // chưa đổi gì thì bỏ bản lưu
+                runOnUiThread {
+                    Toast.makeText(this, "Chưa đặt được: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
-            .show()
+        }
     }
 
     /** Ghi lại DURATION gốc cho từng cuộc gọi theo _ID, rồi xoá file lưu. */
