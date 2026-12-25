@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.telecom.Call
 import android.telecom.DisconnectCause
 import android.telecom.PhoneAccountHandle
@@ -39,7 +38,6 @@ object GoiLai2 {
     private var app: Context? = null
     private var cuoc: Call? = null
     private var appTuCat = false
-    private var lucGoi = 0L // thời điểm bấm gọi, đếm 5 giây từ đây
     private val may = Handler(Looper.getMainLooper())
 
     private val hetChuong = Runnable {
@@ -74,7 +72,6 @@ object GoiLai2 {
         val ctx = app ?: return
         lan++
         appTuCat = false
-        lucGoi = SystemClock.elapsedRealtime()
         val tuyChon = Bundle()
         sim?.let { tuyChon.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
         CuocGoiService.nhoSo(so, hienThi)
@@ -91,9 +88,9 @@ object GoiLai2 {
             cungSo(call.details.handle?.schemeSpecificPart.orEmpty(), so)
         if (!cuaMinh) return dung()
         cuoc = call
-        val doChuong = app?.doChuongMs ?: 100L
-        val conLai = (doChuong - (SystemClock.elapsedRealtime() - lucGoi)).coerceAtLeast(0L)
-        may.postDelayed(hetChuong, conLai)
+        // Đếm trọn từ lúc cuộc gọi được xác nhận (không trừ thời gian máy thiết lập cuộc gọi,
+        // vì thời gian đó dao động giữa các lần gọi và có thể khiến một cuộc bị ngắt quá sớm).
+        may.postDelayed(hetChuong, app?.doChuongMs ?: 100L)
     }
 
     fun doiTrangThai(call: Call, state: Int) {

@@ -6,7 +6,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.telecom.Call
 import android.telecom.DisconnectCause
 import android.telecom.PhoneAccountHandle
@@ -17,7 +16,7 @@ var Context.goiBaCuoc3: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("goi_3_cuoc_3", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("goi_3_cuoc_3", v).apply()
 
-/** Thời gian đổ chuông trước khi tự ngắt trong "Log ảo 14s": 100ms (mặc định) hoặc 400ms. */
+/** Thời gian đổ chuông trước khi tự ngắt, dùng chung cho "Log ảo Chặn số" và "Log ảo 14s": 100ms (mặc định) hoặc 400ms. */
 var Context.doChuongMs: Long
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getLong("do_chuong_ms", 100L)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putLong("do_chuong_ms", v).apply()
@@ -44,7 +43,6 @@ object GoiLai3 {
     private var app: Context? = null
     private var cuoc: Call? = null
     private var appTuCat = false
-    private var lucGoi = 0L // thời điểm bấm gọi, đếm 5 giây từ đây
     private val may = Handler(Looper.getMainLooper())
 
     private val hetChuong = Runnable {
@@ -79,7 +77,6 @@ object GoiLai3 {
         val ctx = app ?: return
         lan++
         appTuCat = false
-        lucGoi = SystemClock.elapsedRealtime()
         val tuyChon = Bundle()
         sim?.let { tuyChon.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it) }
         CuocGoiService.nhoSo(so, hienThi)
@@ -96,9 +93,9 @@ object GoiLai3 {
             cungSo(call.details.handle?.schemeSpecificPart.orEmpty(), so)
         if (!cuaMinh) return dung()
         cuoc = call
-        val doChuong = app?.doChuongMs ?: 100L
-        val conLai = (doChuong - (SystemClock.elapsedRealtime() - lucGoi)).coerceAtLeast(0L)
-        may.postDelayed(hetChuong, conLai)
+        // Đếm trọn từ lúc cuộc gọi được xác nhận (không trừ thời gian máy thiết lập cuộc gọi,
+        // vì thời gian đó dao động giữa các lần gọi và có thể khiến một cuộc bị ngắt quá sớm).
+        may.postDelayed(hetChuong, app?.doChuongMs ?: 100L)
     }
 
     fun doiTrangThai(call: Call, state: Int) {
