@@ -61,27 +61,23 @@ class CaiDatActivity : Activity() {
         goc.addView(chu("Xuống app", 20f).apply { kieuTieuDe() }, khoang())
         goc.addView(
             nut(if (goiBaCuoc) "Gọi 3 cuộc: Bật" else "Gọi 3 cuộc: Tắt", if (goiBaCuoc) DO else null) {
-                val truoc = goiBaCuoc3
                 goiBaCuoc = !goiBaCuoc
                 if (goiBaCuoc) { goiBaCuoc2 = false; goiBaCuoc3 = false }
-                doiTheoGoiBaCuoc3(truoc) { recreate() }
+                recreate()
             }, khoang()
         )
         goc.addView(
             nut(if (goiBaCuoc2) "Gọi 3 cuộc 2: Bật" else "Gọi 3 cuộc 2: Tắt", if (goiBaCuoc2) DO else null) {
-                val truoc = goiBaCuoc3
                 goiBaCuoc2 = !goiBaCuoc2
                 if (goiBaCuoc2) { goiBaCuoc = false; goiBaCuoc3 = false }
-                doiTheoGoiBaCuoc3(truoc) { recreate() }
+                recreate()
             }, khoang()
         )
         goc.addView(
             nut(if (goiBaCuoc3) "Gọi 3 cuộc 3: Bật" else "Gọi 3 cuộc 3: Tắt", if (goiBaCuoc3) DO else null) {
-                if (!goiBaCuoc3 && !quyenGhi()) return@nut
-                val truoc = goiBaCuoc3
                 goiBaCuoc3 = !goiBaCuoc3
                 if (goiBaCuoc3) { goiBaCuoc = false; goiBaCuoc2 = false }
-                doiTheoGoiBaCuoc3(truoc) { recreate() }
+                recreate()
             }, khoang()
         )
         val daDoi = fileGoc().exists()
@@ -202,19 +198,6 @@ class CaiDatActivity : Activity() {
             khoiPhucThoiGian { xongThi() }
         } else if (quyenGhi()) {
             datThoiGianVe0 { xongThi() }
-        }
-    }
-
-    /** « Gọi 3 cuộc 3 » kéo theo thời gian gọi: bật thì đặt 14s, tắt thì khôi phục. */
-    private fun doiTheoGoiBaCuoc3(truoc: Boolean, xongThi: () -> Unit) {
-        val sau = goiBaCuoc3
-        when {
-            !truoc && sau && !fileGoc().exists() -> datThoiGianVe0 { ok ->
-                if (!ok) goiBaCuoc3 = false // không đặt được thì giữ nguyên trạng thái cũ
-                xongThi()
-            }
-            truoc && !sau && fileGoc().exists() -> khoiPhucThoiGian { xongThi() }
-            else -> xongThi()
         }
     }
 
