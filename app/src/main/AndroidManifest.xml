@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <application
@@ -60,6 +61,9 @@
             android:name=".CaiDatActivity"
             android:exported="false"
             android:launchMode="singleTop" />
+        <receiver
+            android:name=".KetThucReceiver"
+            android:exported="false" />
         <service
             android:name=".CuocGoiService"
             android:exported="true"

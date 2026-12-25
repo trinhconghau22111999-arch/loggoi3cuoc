@@ -15,11 +15,23 @@ class CuocGoiService : InCallService() {
         var dichVu: CuocGoiService? = null
         var cuocGoi: Call? = null
         var capNhat: (() -> Unit)? = null
+        var trangGoiDangMo = false
+    }
+
+    private val thanhNoi by lazy { ThanhNoi(this) }
+
+    /** Chỉ hiện thanh nổi khi đang có cuộc gọi mà không đứng ở trang gọi. */
+    fun veThanh() {
+        val call = cuocGoi
+        if (call == null || trangGoiDangMo || call.state == Call.STATE_RINGING ||
+            call.state == Call.STATE_DISCONNECTING || call.state == Call.STATE_DISCONNECTED
+        ) thanhNoi.an() else thanhNoi.hien(call)
     }
 
     private val theoDoi = object : Call.Callback() {
         override fun onStateChanged(call: Call, state: Int) {
             if (state != Call.STATE_RINGING) baoHieu()
+            veThanh()
             capNhat?.invoke()
         }
     }
@@ -37,6 +49,7 @@ class CuocGoiService : InCallService() {
         call.unregisterCallback(theoDoi)
         cuocGoi = calls.lastOrNull()
         if (cuocGoi == null) getSystemService(NotificationManager::class.java).cancel(1)
+        veThanh()
         capNhat?.invoke()
     }
 
@@ -68,6 +81,14 @@ class CuocGoiService : InCallService() {
             .setOngoing(true)
             .setContentIntent(mo)
         if (dangDo) tb.setFullScreenIntent(mo, true)
+        else tb.addAction(
+            Notification.Action.Builder(
+                null, "Kết thúc",
+                PendingIntent.getBroadcast(
+                    this, 0, Intent(this, KetThucReceiver::class.java), PendingIntent.FLAG_IMMUTABLE
+                )
+            ).build()
+        )
         nm.notify(1, tb.build())
     }
 }

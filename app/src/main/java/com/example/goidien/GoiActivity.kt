@@ -45,6 +45,18 @@ class GoiActivity : Activity() {
         setContentView(goc)
     }
 
+    override fun onStart() {
+        super.onStart()
+        CuocGoiService.trangGoiDangMo = true
+        CuocGoiService.dichVu?.veThanh()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        CuocGoiService.trangGoiDangMo = false
+        CuocGoiService.dichVu?.veThanh()
+    }
+
     override fun onResume() {
         super.onResume()
         CuocGoiService.capNhat = { ve() }

@@ -2,6 +2,8 @@ package com.example.goidien
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
+import android.provider.Settings
 import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
@@ -37,6 +39,7 @@ class MainActivity : Activity() {
 
     private companion object {
         const val MOI_LAN = 100
+        var daHoiThanhNoi = false
     }
 
     private lateinit var edtSo: EditText
@@ -223,6 +226,22 @@ class MainActivity : Activity() {
         taiLichSu()
         danhBa.tai()
         hienTenDanhBa() // danh bạ có thể vừa được sửa
+        xinHienThanhNoi()
+    }
+
+    /** Xin quyền hiển thị trên ứng dụng khác để vẽ thanh cuộc gọi; hỏi sau khi đã là app gọi mặc định. */
+    private fun xinHienThanhNoi() {
+        if (daHoiThanhNoi || Settings.canDrawOverlays(this) ||
+            !getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_DIALER)
+        ) return
+        daHoiThanhNoi = true
+        AlertDialog.Builder(this)
+            .setMessage("Bật \"Hiển thị trên ứng dụng khác\" để có thanh cuộc gọi ở đầu màn hình khi bạn rời trang gọi.")
+            .setPositiveButton("Bật") { _, _ ->
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            }
+            .setNegativeButton("Để sau", null)
+            .show()
     }
 
     /** Nhận số từ app khác: link tel:, nút Chia sẻ, hoặc menu bôi đen văn bản. */
