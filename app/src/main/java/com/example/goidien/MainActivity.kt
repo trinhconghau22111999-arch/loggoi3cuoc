@@ -138,7 +138,7 @@ class MainActivity : Activity() {
         // Nút x nằm ngay trong ô nhập số, không có nền
         xoa.background = null
         xoa.stateListAnimator = null
-        xoa.setTextColor(TIM)
+        xoa.setTextColor(Color.rgb(0, 172, 193))
         xoa.textSize = 24f
         // chừa hai bên bằng nhau để số vẫn ở giữa và không đè lên nút x
         edtSo.setPadding(dp(56), edtSo.paddingTop, dp(56), edtSo.paddingBottom)

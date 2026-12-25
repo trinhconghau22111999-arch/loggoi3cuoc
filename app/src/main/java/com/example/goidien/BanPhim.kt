@@ -64,7 +64,7 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
             ColorStateList.valueOf(Color.argb(70, 255, 255, 255)),
             GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                if (i == 0) intArrayOf(Color.rgb(0, 200, 83), mau) else intArrayOf(Color.rgb(123, 31, 162), mau)
+                if (i == 0) intArrayOf(Color.rgb(0, 200, 83), mau) else intArrayOf(Color.rgb(0, 137, 123), mau)
             ), null
         )
         contentDescription = if (soSim >= 2) "Gọi SIM ${i + 1}" else "Gọi"
@@ -81,5 +81,5 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
     }
 
     addView(nua(0, Color.rgb(0, 184, 212)), LinearLayout.LayoutParams(0, -1, 7f))
-    if (soSim >= 2) addView(nua(1, TIM), LinearLayout.LayoutParams(0, -1, 5f))
+    if (soSim >= 2) addView(nua(1, Color.rgb(0, 96, 110)), LinearLayout.LayoutParams(0, -1, 5f))
 }
