@@ -9,18 +9,14 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.CallLog
 import android.telecom.PhoneAccount
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.text.InputType
-import android.text.format.DateFormat
-import android.text.format.DateUtils
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.Toast
@@ -166,6 +162,7 @@ class MainActivity : Activity() {
         val ds = mutableListOf(
             Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_CALL_LOG,
+            Manifest.permission.WRITE_CALL_LOG,
             Manifest.permission.READ_PHONE_STATE,
             Manifest.permission.READ_CONTACTS
         )
@@ -225,27 +222,10 @@ class MainActivity : Activity() {
     /** Đọc nhật ký cuộc gọi thật của máy. */
     private fun taiLichSu() {
         if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return
-        val dong = mutableListOf<String>()
+        val ds = docNhatKy().take(50)
         soTrongLichSu.clear()
-        contentResolver.query(
-            CallLog.Calls.CONTENT_URI,
-            arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.DURATION, CallLog.Calls.TYPE),
-            null, null, CallLog.Calls.DATE + " DESC"
-        )?.use { c ->
-            while (c.moveToNext() && dong.size < 50) {
-                val so = c.getString(0) ?: ""
-                val loai = when (c.getInt(3)) {
-                    CallLog.Calls.OUTGOING_TYPE -> "Gọi đi"
-                    CallLog.Calls.INCOMING_TYPE -> "Gọi đến"
-                    CallLog.Calls.MISSED_TYPE -> "Gọi nhỡ"
-                    else -> "Khác"
-                }
-                val luc = DateFormat.format("dd/MM HH:mm", c.getLong(1))
-                soTrongLichSu.add(so)
-                dong.add("$so\n$loai • $luc • ${DateUtils.formatElapsedTime(c.getLong(2))}")
-            }
-        }
-        lichSu.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, dong)
+        soTrongLichSu.addAll(ds.map { it.so })
+        lichSu.adapter = LichSuAdapter(this, ds)
     }
 
     private fun bao(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()

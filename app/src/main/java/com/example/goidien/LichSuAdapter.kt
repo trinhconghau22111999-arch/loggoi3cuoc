@@ -1,0 +1,70 @@
+package com.example.goidien
+
+import android.content.Context
+import android.content.Intent
+import android.provider.CallLog
+import android.text.format.DateUtils
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/** Mỗi dòng: số; bên dưới là thời gian và icon tin nhắn; nút (i) ở ngoài cùng bên phải. */
+class LichSuAdapter(private val ctx: Context, private val ds: List<CuocGoi>) : BaseAdapter() {
+
+    override fun getCount() = ds.size
+    override fun getItem(i: Int) = ds[i]
+    override fun getItemId(i: Int) = ds[i].id
+
+    override fun getView(i: Int, cu: View?, cha: ViewGroup): View {
+        val c = ds[i]
+        val loai = when (c.loai) {
+            CallLog.Calls.OUTGOING_TYPE -> "Gọi đi"
+            CallLog.Calls.INCOMING_TYPE -> "Gọi đến"
+            CallLog.Calls.MISSED_TYPE -> "Gọi nhỡ"
+            else -> "Khác"
+        }
+
+        val dong2 = ctx.hang().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(ctx).apply {
+                text = "$loai • ${thoiGian(c.luc)} • ${DateUtils.formatElapsedTime(c.giay)}"
+                textSize = 14f
+            }, LinearLayout.LayoutParams(-2, -2))
+            if (c.so.isNotEmpty()) {
+                addView(icon(R.drawable.ic_tin_nhan, "Nhắn tin") { ctx.nhanTin(c.so) })
+            }
+        }
+
+        val cot = ctx.cot().apply {
+            addView(TextView(ctx).apply {
+                text = c.so.ifEmpty { "Số ẩn" }
+                textSize = 18f
+            })
+            addView(dong2)
+        }
+
+        return ctx.hang().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(ctx.dp(4), ctx.dp(6), 0, ctx.dp(6))
+            addView(cot, LinearLayout.LayoutParams(0, -2, 1f))
+            if (c.so.isNotEmpty()) {
+                addView(icon(R.drawable.ic_thong_tin, "Chi tiết") {
+                    ctx.startActivity(Intent(ctx, ChiTietActivity::class.java).putExtra("so", c.so))
+                })
+            }
+        }
+    }
+
+    private fun icon(hinh: Int, moTa: String, bam: () -> Unit) = ImageButton(ctx).apply {
+        setImageResource(hinh)
+        contentDescription = moTa
+        background = null
+        isFocusable = false // để bấm vào dòng vẫn điền số
+        setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(12), ctx.dp(8))
+        setOnClickListener { bam() }
+    }
+}
