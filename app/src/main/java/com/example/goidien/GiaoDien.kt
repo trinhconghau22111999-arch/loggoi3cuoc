@@ -6,7 +6,7 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 
 /** Một màu chủ đạo: bản sáng dùng trên nền đen, bản đậm dùng trên nền trắng cho dễ đọc. */
-class MauChon(val ten: String, val nenDen: Int, val nenTrang: Int, val kieu: Int)
+class MauChon(val ten: String, val nenDen: Int, val nenTrang: Int, val kieu: Int, val nut: Int = nenDen)
 
 val CAC_MAU = listOf(
     // Màu đầu tiên là màu mặc định, giữ đúng như giao diện cũ
@@ -16,7 +16,9 @@ val CAC_MAU = listOf(
     MauChon("Hồng", Color.rgb(255, 92, 160), Color.rgb(216, 27, 96), R.style.MauHong),
     MauChon("Cam", Color.rgb(255, 145, 0), Color.rgb(216, 80, 0), R.style.MauCam),
     MauChon("Tím", Color.rgb(199, 125, 255), Color.rgb(123, 31, 162), R.style.MauTim),
-    MauChon("Nâu", Color.rgb(188, 140, 110), Color.rgb(121, 85, 72), R.style.MauNau)
+    MauChon("Nâu", Color.rgb(188, 140, 110), Color.rgb(121, 85, 72), R.style.MauNau),
+    // Trên nền đen thì chữ đen không thấy được, nên dùng xám nhạt
+    MauChon("Đen", Color.rgb(200, 200, 200), Color.BLACK, R.style.MauDen, Color.rgb(75, 75, 75))
 )
 
 private fun Context.luu() = getSharedPreferences("giao_dien", Context.MODE_PRIVATE)

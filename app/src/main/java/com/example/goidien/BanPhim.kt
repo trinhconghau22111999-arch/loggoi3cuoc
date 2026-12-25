@@ -108,7 +108,7 @@ fun Context.nutGoiTron(soSim: Int, goi: (Int) -> Unit): View = hang().apply {
         setOnClickListener { goi(i) }
     }
 
-    val chinh = CAC_MAU[mauDaChon].nenDen
+    val chinh = CAC_MAU[mauDaChon].nut
     val macDinh = mauDaChon == 0
     addView(nua(0, if (macDinh) Color.rgb(0, 184, 212) else toi(chinh, 0.85f)), LinearLayout.LayoutParams(0, -1, 7f))
     if (soSim >= 2) addView(nua(1, if (macDinh) Color.rgb(0, 96, 110) else toi(chinh, 0.55f)), LinearLayout.LayoutParams(0, -1, 5f))

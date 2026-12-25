@@ -34,4 +34,7 @@
     <style name="MauNau">
         <item name="android:colorAccent">#BC8C6E</item>
     </style>
+    <style name="MauDen">
+        <item name="android:colorAccent">#757575</item>
+    </style>
 </resources>

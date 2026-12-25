@@ -6,6 +6,7 @@ import android.widget.LinearLayout
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -70,6 +71,7 @@ class CaiDatActivity : Activity() {
             .setTitle("Đổi màu")
             .setSingleChoiceItems(CAC_MAU.map { it.ten }.toTypedArray(), mauDaChon) { hop, i ->
                 mauDaChon = i
+                if (CAC_MAU[i].nenTrang == Color.BLACK) nenTrang = true // chữ đen cần nền trắng
                 hop.dismiss()
                 recreate()
             }
