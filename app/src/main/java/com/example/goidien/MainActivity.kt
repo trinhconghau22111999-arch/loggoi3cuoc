@@ -3,7 +3,6 @@ package com.example.goidien
 import android.Manifest
 import android.app.Activity
 import android.app.role.RoleManager
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -51,7 +50,6 @@ class MainActivity : Activity() {
         }
 
         val duoi = hang()
-        duoi.addView(nut("Dán") { dan() }, deu(64))
         duoi.addView(nut("Gọi", XANH) { goi() }, deu(64))
         val xoa = nut("Xoá") {
             val s = edtSo.text
@@ -76,20 +74,26 @@ class MainActivity : Activity() {
         taiLichSu()
     }
 
+    /** Nhận số từ app khác: link tel:, nút Chia sẻ, hoặc menu bôi đen văn bản. */
     private fun nhanSo(i: Intent?) {
-        i?.data?.takeIf { it.scheme == "tel" }?.let { edtSo.setText(it.schemeSpecificPart) }
+        if (i == null) return
+        val so = when (i.action) {
+            Intent.ACTION_SEND -> trichSo(i.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() ?: "")
+            Intent.ACTION_PROCESS_TEXT ->
+                trichSo(i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString() ?: "")
+            else -> i.data?.takeIf { it.scheme == "tel" }?.schemeSpecificPart ?: return
+        }
+        if (so.isEmpty()) {
+            bao("Không tìm thấy số trong nội dung được gửi sang")
+        } else {
+            edtSo.setText(so)
+            edtSo.setSelection(edtSo.text.length)
+        }
     }
 
     private fun chen(k: String) {
         val viTri = edtSo.selectionStart.coerceAtLeast(0)
         edtSo.text.insert(viTri, k)
-    }
-
-    private fun dan() {
-        val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val raw = cb.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
-        val so = trichSo(raw)
-        if (so.isEmpty()) bao("Không tìm thấy số trong nội dung đã copy") else edtSo.setText(so)
     }
 
     // Lấy số điện thoại đầu tiên trong đoạn văn bản, đổi +84 thành 0
