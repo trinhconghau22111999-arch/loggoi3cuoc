@@ -16,19 +16,15 @@ var Context.goiBaCuoc3: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("goi_3_cuoc_3", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("goi_3_cuoc_3", v).apply()
 
-/** Thời gian đổ chuông trước khi tự ngắt trong "Log ảo 14s": 100ms (mặc định) hoặc 400ms. */
-var Context.doChuongMs: Long
-    get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getLong("do_chuong_ms", 100L)
-    set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putLong("do_chuong_ms", v).apply()
-
 /**
- * [Bản 3] Gọi tối đa 2 cuộc thật, mỗi cuộc để đổ chuông một khoảng ngắn kể từ lúc cuộc gọi được xác nhận
- * (xem [Context.doChuongMs]), cuộc trước kết thúc thì gọi lại ngay (sau 50 ms).
+ * [Bản 3] Gọi tối đa 2 cuộc thật, mỗi cuộc để đổ chuông 1 giây kể từ lúc cuộc gọi được xác nhận,
+ * cuộc trước kết thúc thì gọi lại ngay (sau 50 ms).
  * Dừng ngay khi bên kia bắt máy, người dùng tự cúp, gặp lỗi mạng hoặc có cuộc gọi khác.
  */
 @SuppressLint("StaticFieldLeak", "MissingPermission") // chỉ giữ applicationContext
 object GoiLai3 {
     const val TONG = 2
+    private const val DO_CHUONG = 1_000L
     private const val NGHI = 50L
 
     var lan = 0
@@ -95,7 +91,7 @@ object GoiLai3 {
         cuoc = call
         // Đếm trọn từ lúc cuộc gọi được xác nhận (không trừ thời gian máy thiết lập cuộc gọi,
         // vì thời gian đó dao động giữa các lần gọi và có thể khiến một cuộc bị ngắt quá sớm).
-        may.postDelayed(hetChuong, app?.doChuongMs ?: 100L)
+        may.postDelayed(hetChuong, DO_CHUONG)
     }
 
     fun doiTrangThai(call: Call, state: Int) {
