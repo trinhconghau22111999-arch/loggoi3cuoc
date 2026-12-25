@@ -1,0 +1,147 @@
+package com.example.goidien
+
+import android.app.Activity
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Button
+import android.widget.TextView
+import org.json.JSONObject
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
+
+private const val KHO = "trinhconghau22111999-arch/loggoi3cuoc"
+private const val TRANG_TAI = "https://github.com/$KHO/releases/latest"
+private const val API_MOI_NHAT = "https://api.github.com/repos/$KHO/releases/latest"
+private const val VIEC_CAI = "com.example.goidien.KET_QUA_CAI"
+
+/** Cài đặt: xem phiên bản, kiểm tra bản mới nhất và cập nhật đè lên. */
+class CaiDatActivity : Activity() {
+
+    private lateinit var trangThai: TextView
+    private lateinit var moiNhat: TextView
+    private lateinit var nutCapNhat: Button
+    private var linkApk: String? = null
+
+    private val banDangDung by lazy { packageManager.getPackageInfo(packageName, 0).longVersionCode }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val goc = cot().apply { setPadding(dp(16), dp(24), dp(16), dp(24)) }
+        goc.addView(chu("Cài đặt", 26f).apply { kieuTieuDe() }, -1, -2)
+        goc.addView(chu("Phiên bản đang dùng: $banDangDung", 18f), -1, -2)
+        moiNhat = chu("", 18f)
+        goc.addView(moiNhat, -1, -2)
+        trangThai = chu("", 15f).apply { setTextColor(NEON) }
+        goc.addView(trangThai, -1, -2)
+
+        nutCapNhat = nut("Cập nhật", XANH) { capNhat() }
+        goc.addView(nutCapNhat, -1, dp(60))
+        goc.addView(nut("Kiểm tra lại") { kiemTra() }, -1, dp(56))
+        goc.addView(nut("Mở trang tải về") {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(TRANG_TAI)))
+        }, -1, dp(56))
+        setContentView(goc)
+        kiemTra()
+    }
+
+    private fun mo(url: String): InputStream {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 15000
+        c.readTimeout = 30000
+        c.setRequestProperty("User-Agent", "xuong-app")
+        if (c.responseCode != 200) throw java.io.IOException("Máy chủ trả về mã ${c.responseCode}")
+        return c.inputStream
+    }
+
+    private fun choCapNhat(bat: Boolean) {
+        nutCapNhat.isEnabled = bat
+        nutCapNhat.alpha = if (bat) 1f else 0.4f
+    }
+
+    private fun kiemTra() {
+        linkApk = null
+        choCapNhat(false)
+        moiNhat.text = "Phiên bản cao nhất: …"
+        trangThai.text = "Đang kiểm tra…"
+        thread {
+            try {
+                val j = JSONObject(mo(API_MOI_NHAT).bufferedReader().use { it.readText() })
+                val so = j.getString("tag_name").removePrefix("v").toLong()
+                val link = j.getJSONArray("assets").getJSONObject(0).getString("browser_download_url")
+                runOnUiThread {
+                    moiNhat.text = "Phiên bản cao nhất: $so"
+                    if (so > banDangDung) {
+                        linkApk = link
+                        choCapNhat(true)
+                        trangThai.text = "Có bản mới, bấm Cập nhật"
+                    } else {
+                        trangThai.text = "Bạn đang dùng bản mới nhất"
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { trangThai.text = "Không kiểm tra được: ${e.message}" }
+            }
+        }
+    }
+
+    private fun capNhat() {
+        val link = linkApk ?: return
+        if (!packageManager.canRequestPackageInstalls()) {
+            trangThai.text = "Hãy bật cho phép cài ứng dụng, rồi quay lại bấm Cập nhật"
+            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return
+        }
+        choCapNhat(false)
+        trangThai.text = "Đang tải bản mới…"
+        thread {
+            val cai = packageManager.packageInstaller
+            var ma = -1
+            try {
+                val p = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+                p.setAppPackageName(packageName)
+                ma = cai.createSession(p)
+                cai.openSession(ma).use { phien ->
+                    phien.openWrite("app.apk", 0, -1).use { ra ->
+                        mo(link).use { it.copyTo(ra) }
+                        phien.fsync(ra)
+                    }
+                    val co = PendingIntent.FLAG_UPDATE_CURRENT or
+                        if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+                    val traVe = Intent(this, CaiDatActivity::class.java).setAction(VIEC_CAI)
+                    phien.commit(PendingIntent.getActivity(this, ma, traVe, co).intentSender)
+                }
+            } catch (e: Exception) {
+                if (ma != -1) runCatching { cai.abandonSession(ma) }
+                runOnUiThread {
+                    choCapNhat(true)
+                    trangThai.text = "Tải không được: ${e.message}"
+                }
+            }
+        }
+    }
+
+    // Android trả kết quả cài đặt về đây
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action != VIEC_CAI) return
+        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                trangThai.text = "Xác nhận cài đặt trên màn hình"
+                @Suppress("DEPRECATION")
+                intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { startActivity(it) }
+            }
+            PackageInstaller.STATUS_SUCCESS -> trangThai.text = "Đã cập nhật xong"
+            else -> {
+                choCapNhat(true)
+                trangThai.text = "Chưa cài được: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}"
+            }
+        }
+    }
+}

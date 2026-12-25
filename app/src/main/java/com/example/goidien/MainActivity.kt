@@ -27,6 +27,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.AbsListView
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageButton
 import android.widget.ListView
 import android.widget.Toast
 import androidx.viewpager.widget.PagerAdapter
@@ -63,9 +64,20 @@ class MainActivity : Activity() {
             isFocusableInTouchMode = true // không tự mở bàn phím ở ô tìm kiếm
         }
 
-        goc.addView(chu("Gần đây", 26f).apply {
+        val tieuDe = chu("Gần đây", 26f).apply {
             textAlignment = View.TEXT_ALIGNMENT_VIEW_START
             kieuTieuDe()
+        }
+        val banhRang = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_banh_rang)
+            contentDescription = "Cài đặt"
+            background = khungNeon(NEON, NEN_PHIM)
+            setOnClickListener { startActivity(Intent(this@MainActivity, CaiDatActivity::class.java)) }
+        }
+        goc.addView(hang().apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(tieuDe, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
+            addView(banhRang, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)))
         }, -1, -2)
 
         oTimSo = EditText(this).apply {
