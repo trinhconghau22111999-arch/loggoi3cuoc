@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var edtSo: EditText
     private var simDaVe = listOf<PhoneAccountHandle>()
     private var daDungMa = 0
+    private lateinit var dongSo: FrameLayout // hàng số và nút x, chỉ hiện khi có gì để xoá
     private var vuaGoi = false // đã bấm gọi, xoá số khi rời màn hình này
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
@@ -143,7 +144,6 @@ class MainActivity : Activity() {
         banPhim = cot()
 
         edtSo = EditText(this).apply {
-            hint = "Nhập số"
             textSize = 30f
             gravity = Gravity.CENTER
             inputType = InputType.TYPE_CLASS_PHONE
@@ -162,7 +162,7 @@ class MainActivity : Activity() {
         xoa.textSize = 24f
         // chừa hai bên bằng nhau để số vẫn ở giữa và không đè lên nút x
         edtSo.setPadding(dp(56), edtSo.paddingTop, dp(56), edtSo.paddingBottom)
-        val dongSo = FrameLayout(this)
+        dongSo = FrameLayout(this)
         dongSo.addView(edtSo, FrameLayout.LayoutParams(-1, -2))
         dongSo.addView(xoa, FrameLayout.LayoutParams(dp(56), dp(52), Gravity.END or Gravity.CENTER_VERTICAL))
         banPhim.addView(dongSo)
@@ -180,7 +180,10 @@ class MainActivity : Activity() {
         oTimSo.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) = locTuDau()
+            override fun afterTextChanged(s: Editable?) {
+                locTuDau()
+                hienHangSo()
+            }
         })
         chonTab(false)
         veNutGoi()
@@ -336,10 +339,17 @@ class MainActivity : Activity() {
 
     // ---- Gọi và lịch sử ----
 
+    /** Đang gõ ở ô tìm cũng hiện hàng này, vì nút x là chỗ duy nhất để xoá. */
+    private fun hienHangSo() {
+        val coChu = edtSo.text.isNotEmpty() || oTimSo.text.isNotEmpty()
+        dongSo.visibility = if (coChu) View.VISIBLE else View.GONE
+    }
+
     /** Đang nhập số: ẩn lịch sử, hiện tên lưu trong danh bạ (không có thì để trống). */
     private fun hienTenDanhBa() {
         val so = edtSo.text.toString().trim()
         val dangNhap = so.isNotEmpty()
+        hienHangSo()
         if (dangNhap && oTimSo.hasFocus()) thoiTim()
         vungLichSu.visibility = if (dangNhap) View.GONE else View.VISIBLE
         tenDanhBa.visibility = if (dangNhap) View.VISIBLE else View.GONE
