@@ -16,14 +16,14 @@ var Context.goiBaCuoc3: Boolean
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getBoolean("goi_3_cuoc_3", false)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("goi_3_cuoc_3", v).apply()
 
-/** Thời gian đổ chuông trước khi tự ngắt, dùng chung cho "Log ảo Chặn số" và "Log ảo 14s": 100ms (mặc định) hoặc 400ms. */
+/** Thời gian đổ chuông trước khi tự ngắt trong "Log ảo 14s": 100ms (mặc định) hoặc 400ms. */
 var Context.doChuongMs: Long
     get() = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).getLong("do_chuong_ms", 100L)
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putLong("do_chuong_ms", v).apply()
 
 /**
- * [Bản 3] Gọi tối đa 2 cuộc thật, mỗi cuộc để đổ chuông một khoảng ngắn kể từ lúc bấm gọi (xem [Context.doChuongMs]),
- * cuộc trước kết thúc thì gọi lại ngay (sau 50 ms).
+ * [Bản 3] Gọi tối đa 2 cuộc thật, mỗi cuộc để đổ chuông một khoảng ngắn kể từ lúc cuộc gọi được xác nhận
+ * (xem [Context.doChuongMs]), cuộc trước kết thúc thì gọi lại ngay (sau 50 ms).
  * Dừng ngay khi bên kia bắt máy, người dùng tự cúp, gặp lỗi mạng hoặc có cuộc gọi khác.
  */
 @SuppressLint("StaticFieldLeak", "MissingPermission") // chỉ giữ applicationContext
