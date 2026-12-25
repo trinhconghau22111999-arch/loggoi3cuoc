@@ -81,7 +81,7 @@ class GoiActivity : Activity() {
     }
 
     private fun ve() {
-        val call = CuocGoiService.cuocGoi
+        val call = CuocGoiService.cuocGoi?.takeIf { it.state != Call.STATE_DISCONNECTED }
         if (call == null) {
             if (GoiLai.dangCho || GoiLai2.dangCho || GoiLai3.dangCho) return veCho()
             finish()

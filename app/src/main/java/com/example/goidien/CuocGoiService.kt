@@ -72,7 +72,7 @@ class CuocGoiService : InCallService() {
                 if (luotCuoc == mocLuot && !GoiLai3.dangChay) ThoiGianGoi.tuDongDat(app, tu)
             }.start()
         }
-        cuocGoi = calls.lastOrNull()
+        cuocGoi = calls.lastOrNull { it != call } // không giữ lại cuộc vừa kết thúc
         if (cuocGoi == null) getSystemService(NotificationManager::class.java).cancel(1)
         veThanh()
         capNhat?.invoke()
