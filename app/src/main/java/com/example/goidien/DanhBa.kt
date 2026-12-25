@@ -92,6 +92,19 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         })
     }
 
+    /** Gọi mỗi khi danh bạ đọc xong. */
+    var khiTaiXong: () -> Unit = {}
+
+    /** Các liên hệ có số chứa đúng đoạn đang gõ; số trùng hẳn hoặc trùng đầu số xếp trước. */
+    fun timTheoSo(nhap: String): List<LienHe> {
+        val so = chuanSo(nhap)
+        if (so.isEmpty()) return emptyList()
+        return tatCa.filter { it.soTim.contains(so) }
+            .sortedBy { if (it.soTim == so) 0 else if (it.soTim.startsWith(so)) 1 else 2 }
+            .take(50)
+            .map { LienHe(it.ten, it.soLien) }
+    }
+
     fun tai() {
         if (ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
             trong.text = "Chưa được cấp quyền đọc danh bạ"
@@ -120,6 +133,7 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
                 // Một số lưu dưới nhiều tên chỉ tính một lần
                 tongSo.text = "Tổng cộng ${tatCa.distinctBy { it.soTim }.size} số"
                 loc()
+                khiTaiXong()
             }
         }
     }

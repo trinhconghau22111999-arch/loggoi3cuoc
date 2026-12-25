@@ -65,7 +65,10 @@ class MainActivity : Activity() {
     private lateinit var trang: ViewPager
     private lateinit var danhBa: DanhBa
     private lateinit var vungLichSu: android.widget.LinearLayout // ô tìm, hai tab và danh sách
-    private lateinit var tenDanhBa: TextView // thế chỗ vungLichSu khi đang nhập số
+    private lateinit var vungTraCuu: android.widget.LinearLayout // thế chỗ lịch sử khi đang nhập số
+    private lateinit var tieuDeTraCuu: TextView
+    private lateinit var boTraCuu: TraCuuAdapter
+    private lateinit var hangTieuDe: android.widget.LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         apGiaoDien()
@@ -87,7 +90,8 @@ class MainActivity : Activity() {
             background = khungNeon(NEON, NEN_PHIM)
             setOnClickListener { startActivity(Intent(this@MainActivity, CaiDatActivity::class.java)) }
         }
-        goc.addView(hang().apply {
+        hangTieuDe = hang()
+        goc.addView(hangTieuDe.apply {
             gravity = Gravity.CENTER_VERTICAL
             addView(tieuDe, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
             addView(banhRang, android.widget.LinearLayout.LayoutParams(dp(44), dp(44)))
@@ -136,12 +140,24 @@ class MainActivity : Activity() {
         khongCo = chu("Không có cuộc gọi nào", 16f)
         vungLichSu.addView(khongCo, -1, -2)
         goc.addView(vungLichSu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
-        tenDanhBa = chu("", 32f).apply {
-            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL // sát ô số, nhiều dòng thì dồn lên
-            setTextColor(NEON)
-            visibility = View.GONE
+        boTraCuu = TraCuuAdapter(this)
+        val dsTraCuu = ListView(this).apply {
+            adapter = boTraCuu
+            setOnItemClickListener { _, _, i, _ ->
+                edtSo.setText(boTraCuu.getItem(i).so)
+                edtSo.setSelection(edtSo.text.length)
+            }
         }
-        goc.addView(tenDanhBa, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
+        tieuDeTraCuu = chu("Tất cả liên hệ", 15f).apply {
+            textAlignment = View.TEXT_ALIGNMENT_VIEW_START
+            setTextColor(Color.GRAY)
+        }
+        vungTraCuu = cot().apply {
+            visibility = View.GONE
+            addView(tieuDeTraCuu, -1, -2)
+            addView(dsTraCuu, -1, -1)
+        }
+        goc.addView(vungTraCuu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
         banPhim = cot()
 
         edtSo = EditText(this).apply {
@@ -199,6 +215,7 @@ class MainActivity : Activity() {
             edtSo.setSelection(edtSo.text.length)
             trang.currentItem = 0
         }
+        danhBa.khiTaiXong = { hienTenDanhBa() }
         // Vuốt sang trái để mở danh bạ
         val cacTrang = listOf<View>(goc, danhBa.view)
         trang = ViewPager(this)
@@ -346,15 +363,18 @@ class MainActivity : Activity() {
         dongSo.visibility = if (coChu) View.VISIBLE else View.GONE
     }
 
-    /** Đang nhập số: ẩn lịch sử, hiện tên lưu trong danh bạ (không có thì để trống). */
+    /** Đang nhập số: ẩn lịch sử, hiện các liên hệ khớp ở trên cùng (không có thì để trống). */
     private fun hienTenDanhBa() {
         val so = edtSo.text.toString().trim()
         val dangNhap = so.isNotEmpty()
         hienHangSo()
         if (dangNhap && oTimSo.hasFocus()) thoiTim()
         vungLichSu.visibility = if (dangNhap) View.GONE else View.VISIBLE
-        tenDanhBa.visibility = if (dangNhap) View.VISIBLE else View.GONE
-        tenDanhBa.text = if (dangNhap) timTenDanhBa(so).joinToString("\n") else ""
+        hangTieuDe.visibility = vungLichSu.visibility // kết quả tra cứu nằm sát trên cùng
+        vungTraCuu.visibility = if (dangNhap) View.VISIBLE else View.GONE
+        val kq = if (dangNhap) danhBa.timTheoSo(so) else emptyList()
+        boTraCuu.dat(kq, so)
+        tieuDeTraCuu.visibility = if (kq.isEmpty()) View.INVISIBLE else View.VISIBLE
     }
 
     /** Danh sách SIM gọi được; rỗng nếu chưa có quyền đọc trạng thái máy. */
