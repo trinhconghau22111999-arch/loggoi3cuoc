@@ -104,34 +104,51 @@ class CaiDatActivity : Activity() {
         return false
     }
 
-    /** Lưu thời gian gốc ra file, rồi đặt DURATION mọi cuộc gọi về 14s. xongThi(true) nếu được, false nếu lỗi. */
+    /** Chuẩn hoá số để so sánh: bỏ ký tự lạ, +84 thành 0. */
+    private fun chuanSo(s: String): String {
+        val so = s.filter { it.isDigit() || it in "+*#" }
+        return if (so.startsWith("+84")) "0" + so.substring(3) else so
+    }
+
+    /**
+     * Chỉ đặt 14s cho cuộc gọi gần nhất của mỗi số. Lưu thời lượng gốc của đúng các dòng đó ra file trước.
+     * xongThi(true) nếu được, false nếu lỗi.
+     */
     private fun datThoiGianVe0(xongThi: (Boolean) -> Unit) {
         thread {
             var ok = false
             var thongBao: String
             try {
-                val goc = StringBuilder()
+                // Nhật ký đã sắp mới trước, nên lần đầu gặp mỗi số là cuộc gần nhất
+                val daThay = HashSet<String>()
+                val chon = ArrayList<Pair<Long, Long>>() // _ID, thời lượng gốc
                 contentResolver.query(
                     CallLog.Calls.CONTENT_URI,
-                    arrayOf(CallLog.Calls._ID, CallLog.Calls.DURATION),
-                    null, null, null
+                    arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.DURATION),
+                    null, null, CallLog.Calls.DATE + " DESC"
                 )?.use { c ->
                     while (c.moveToNext()) {
-                        goc.append(c.getLong(0)).append(' ').append(c.getLong(1)).append('\n')
+                        val so = chuanSo(c.getString(1) ?: "")
+                        if (so.isEmpty() || !daThay.add(so)) continue
+                        chon.add(c.getLong(0) to c.getLong(2))
                     }
                 } ?: throw java.io.IOException("Không đọc được nhật ký cuộc gọi")
+                if (chon.isEmpty()) throw java.io.IOException("Không có cuộc gọi nào để đặt")
+
                 // Lưu xong mới được đổi: ghi ra file tạm rồi đổi tên, tránh file dở dang
                 val tam = java.io.File(filesDir, "thoi_gian_goc.tmp")
-                tam.writeText(goc.toString())
+                tam.writeText(chon.joinToString("") { "${it.first} ${it.second}\n" })
                 if (!tam.renameTo(fileGoc())) throw java.io.IOException("Không lưu được thời gian gốc")
 
-                val so = contentResolver.update(
-                    CallLog.Calls.CONTENT_URI,
-                    ContentValues().apply { put(CallLog.Calls.DURATION, 14) },
-                    null, null
-                )
+                val ops = chon.map {
+                    ContentProviderOperation.newUpdate(CallLog.Calls.CONTENT_URI)
+                        .withSelection("${CallLog.Calls._ID}=?", arrayOf(it.first.toString()))
+                        .withValue(CallLog.Calls.DURATION, 14L)
+                        .build()
+                }
+                ops.chunked(400).forEach { contentResolver.applyBatch(CallLog.AUTHORITY, ArrayList(it)) }
                 ok = true
-                thongBao = "Đã đặt $so cuộc gọi về 14s"
+                thongBao = "Đã đặt ${chon.size} cuộc gọi gần nhất của mỗi số về 14s"
             } catch (e: Exception) {
                 fileGoc().delete() // chưa đổi gì thì bỏ bản lưu
                 thongBao = "Chưa đặt được: ${e.message}"
