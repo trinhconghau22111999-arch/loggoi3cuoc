@@ -6,10 +6,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.app.PendingIntent
 import android.Manifest
-import android.content.ContentProviderOperation
-import android.content.ContentValues
 import android.content.pm.PackageManager
-import android.provider.CallLog
 import android.widget.Toast
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -80,17 +77,15 @@ class CaiDatActivity : Activity() {
                 recreate()
             }, khoang()
         )
-        val daDoi = fileGoc().exists()
+        val daDoi = ThoiGianGoi.dangApDung(this)
         goc.addView(
             nut(if (daDoi) "Khôi phục thời gian gọi" else "Đặt thời gian gọi về 14s", if (daDoi) null else DO) {
-                bamNutThoiGian { recreate() }
+                bamNutThoiGian()
             }, khoang()
         )
         setContentView(ScrollView(this).apply { addView(goc) })
         kiemTra()
     }
-
-    private fun fileGoc() = java.io.File(filesDir, "thoi_gian_goc.txt")
 
     /** Xin quyền ghi nhật ký cuộc gọi nếu chưa có. Trả về true nếu đã có quyền. */
     private fun quyenGhi(): Boolean {
@@ -100,104 +95,24 @@ class CaiDatActivity : Activity() {
         return false
     }
 
-    /** Chuẩn hoá số để so sánh: bỏ ký tự lạ, +84 thành 0. */
-    private fun chuanSo(s: String): String {
-        val so = s.filter { it.isDigit() || it in "+*#" }
-        return if (so.startsWith("+84")) "0" + so.substring(3) else so
-    }
-
-    /**
-     * Chỉ đặt 14s cho cuộc gọi gần nhất của mỗi số. Lưu thời lượng gốc của đúng các dòng đó ra file trước.
-     * xongThi(true) nếu được, false nếu lỗi.
-     */
-    private fun datThoiGianVe0(xongThi: (Boolean) -> Unit) {
+    /** Bấm: đang 14s thì khôi phục, chưa thì đặt 14s. */
+    private fun bamNutThoiGian() {
+        if (!ThoiGianGoi.dangApDung(this) && !quyenGhi()) return
         thread {
-            var ok = false
-            var thongBao: String
-            try {
-                // Nhật ký đã sắp mới trước, nên lần đầu gặp mỗi số là cuộc gần nhất
-                val daThay = HashSet<String>()
-                val chon = ArrayList<Pair<Long, Long>>() // _ID, thời lượng gốc
-                contentResolver.query(
-                    CallLog.Calls.CONTENT_URI,
-                    arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.DURATION),
-                    null, null, CallLog.Calls.DATE + " DESC"
-                )?.use { c ->
-                    while (c.moveToNext()) {
-                        val so = chuanSo(c.getString(1) ?: "")
-                        if (so.isEmpty() || !daThay.add(so)) continue
-                        chon.add(c.getLong(0) to c.getLong(2))
-                    }
-                } ?: throw java.io.IOException("Không đọc được nhật ký cuộc gọi")
-                if (chon.isEmpty()) throw java.io.IOException("Không có cuộc gọi nào để đặt")
-
-                // Lưu xong mới được đổi: ghi ra file tạm rồi đổi tên, tránh file dở dang
-                val tam = java.io.File(filesDir, "thoi_gian_goc.tmp")
-                tam.writeText(chon.joinToString("") { "${it.first} ${it.second}\n" })
-                if (!tam.renameTo(fileGoc())) throw java.io.IOException("Không lưu được thời gian gốc")
-
-                val ops = chon.map {
-                    ContentProviderOperation.newUpdate(CallLog.Calls.CONTENT_URI)
-                        .withSelection("${CallLog.Calls._ID}=?", arrayOf(it.first.toString()))
-                        .withValue(CallLog.Calls.DURATION, 14L)
-                        .build()
+            val thongBao = try {
+                if (ThoiGianGoi.dangApDung(this)) {
+                    ThoiGianGoi.khoiPhuc(this)
+                    "Đã khôi phục thời gian các cuộc gọi"
+                } else {
+                    "Đã đặt ${ThoiGianGoi.apDung(this, false)} cuộc gọi gần nhất của mỗi số về 14s"
                 }
-                ops.chunked(400).forEach { contentResolver.applyBatch(CallLog.AUTHORITY, ArrayList(it)) }
-                ok = true
-                thongBao = "Đã đặt ${chon.size} cuộc gọi gần nhất của mỗi số về 14s"
             } catch (e: Exception) {
-                fileGoc().delete() // chưa đổi gì thì bỏ bản lưu
-                thongBao = "Chưa đặt được: ${e.message}"
+                "Chưa thực hiện được: ${e.message}"
             }
             runOnUiThread {
                 Toast.makeText(this, thongBao, Toast.LENGTH_LONG).show()
-                xongThi(ok)
+                recreate()
             }
-        }
-    }
-
-    /** Ghi lại DURATION gốc cho từng cuộc gọi theo _ID, rồi xoá file lưu. */
-    private fun khoiPhucThoiGian(xongThi: (Boolean) -> Unit) {
-        thread {
-            var ok = false
-            var thongBao: String
-            try {
-                val ops = ArrayList<ContentProviderOperation>()
-                fileGoc().forEachLine { dong ->
-                    val p = dong.split(' ')
-                    if (p.size == 2) {
-                        ops.add(
-                            ContentProviderOperation.newUpdate(CallLog.Calls.CONTENT_URI)
-                                .withSelection("${CallLog.Calls._ID}=?", arrayOf(p[0]))
-                                .withValue(CallLog.Calls.DURATION, p[1].toLong())
-                                .build()
-                        )
-                        if (ops.size >= 400) {
-                            contentResolver.applyBatch(CallLog.AUTHORITY, ops)
-                            ops.clear()
-                        }
-                    }
-                }
-                if (ops.isNotEmpty()) contentResolver.applyBatch(CallLog.AUTHORITY, ops)
-                fileGoc().delete()
-                ok = true
-                thongBao = "Đã khôi phục thời gian các cuộc gọi"
-            } catch (e: Exception) {
-                thongBao = "Chưa khôi phục được: ${e.message}"
-            }
-            runOnUiThread {
-                Toast.makeText(this, thongBao, Toast.LENGTH_LONG).show()
-                xongThi(ok)
-            }
-        }
-    }
-
-    /** Có bản lưu nghĩa là đang ở trạng thái 14s: bấm thì khôi phục, không thì đặt 14s. */
-    private fun bamNutThoiGian(xongThi: () -> Unit) {
-        if (fileGoc().exists()) {
-            khoiPhucThoiGian { xongThi() }
-        } else if (quyenGhi()) {
-            datThoiGianVe0 { xongThi() }
         }
     }
 

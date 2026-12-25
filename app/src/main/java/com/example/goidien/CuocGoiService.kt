@@ -41,6 +41,8 @@ class CuocGoiService : InCallService() {
 
     override fun onCallAdded(call: Call) {
         dichVu = this
+        val app = applicationContext
+        Thread { ThoiGianGoi.tuDongKhoiPhuc(app) }.start() // cuộc mới bắt đầu thì tắt 14s tự động
         cuocGoi = call
         call.registerCallback(theoDoi)
         GoiLai.themCuoc(call)
@@ -56,6 +58,14 @@ class CuocGoiService : InCallService() {
         GoiLai.boCuoc(call)
         GoiLai2.boCuoc(call)
         GoiLai3.boCuoc(call)
+        // Hết một chuỗi « 3 cuộc 3 » (không còn cuộc nào khác): tự đặt 14s sau khi máy ghi nhật ký
+        if (calls.none { it != call } && !GoiLai3.dangChay && applicationContext.goiBaCuoc3) {
+            val app = applicationContext
+            Thread {
+                Thread.sleep(2000)
+                if (cuocGoi == null) ThoiGianGoi.tuDongDat(app)
+            }.start()
+        }
         cuocGoi = calls.lastOrNull()
         if (cuocGoi == null) getSystemService(NotificationManager::class.java).cancel(1)
         veThanh()
