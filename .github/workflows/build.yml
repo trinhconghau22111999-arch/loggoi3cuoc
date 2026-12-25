@@ -43,6 +43,12 @@ jobs:
           gradle :app:assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk xuongapp.apk
 
+      - name: Đính kèm APK vào lần chạy này
+        uses: actions/upload-artifact@v4
+        with:
+          name: xuongapp
+          path: xuongapp.apk
+
       - name: Đăng lên trang Releases
         if: github.ref == 'refs/heads/main'
         env:
