@@ -14,7 +14,10 @@ import android.text.InputType
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextWatcher
+import android.graphics.Typeface
 import android.text.style.AbsoluteSizeSpan
+import android.text.style.BackgroundColorSpan
+import android.text.style.StyleSpan
 import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.ViewGroup
@@ -45,6 +48,8 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
     private class Muc(val ten: String, val so: String) {
         val tenTim = boDau(ten)
         val soTim = chuanSo(so)
+        // Số viết liền để nhìn thấy ngay đoạn đang tìm
+        val soLien = so.filter { it.isDigit() || it in "+*#" }.replaceFirst("+84", "0")
     }
 
     private var tatCa = listOf<Muc>()
@@ -79,7 +84,7 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
     }
 
     init {
-        ds.setOnItemClickListener { _, _, i, _ -> chon(dangHien[i].so) }
+        ds.setOnItemClickListener { _, _, i, _ -> chon(dangHien[i].soLien) }
         oTim.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -128,7 +133,14 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         }
         // Tên chữ to hơn số, mỗi liên hệ cách nhau rộng hơn
         val dong = dangHien.map {
-            SpannableString("${it.ten}\n${it.so}").apply {
+            SpannableString("${it.ten}\n${it.soLien}").apply {
+                // Tô sáng đoạn số trùng với số đang tìm
+                val viTri = if (so.isNotEmpty()) it.soLien.indexOf(so) else -1
+                if (viTri >= 0) {
+                    val dau = it.ten.length + 1 + viTri
+                    setSpan(BackgroundColorSpan(mo(NEON, 110)), dau, dau + so.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    setSpan(StyleSpan(Typeface.BOLD), dau, dau + so.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
                 setSpan(AbsoluteSizeSpan(21, true), 0, it.ten.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(ForegroundColorSpan(NEON), 0, it.ten.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(AbsoluteSizeSpan(16, true), it.ten.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
