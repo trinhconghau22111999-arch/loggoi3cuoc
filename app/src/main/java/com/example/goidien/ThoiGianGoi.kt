@@ -105,9 +105,9 @@ object ThoiGianGoi {
     /** Khi một chuỗi « 3 cuộc 3 » kết thúc: đặt 14s tự động, lặp lại mỗi chuỗi cho đến khi tắt chế độ. */
     fun tuDongDat(ctx: Context) {
         if (dangApDung(ctx)) {
-            if (!tuDong(ctx)) return // người dùng đã tự đặt bằng tay thì không đụng vào
+            // Còn bản lưu từ lần trước (kể cả đặt bằng tay): trả về gốc trước khi đặt lại, không lưu nhầm giá 14s
             try {
-                khoiPhuc(ctx) // còn sót từ lần trước: trả về gốc trước khi đặt lại, không lưu nhầm giá 14s
+                khoiPhuc(ctx)
             } catch (e: Exception) {
                 baoLoi(ctx, "Tự đặt 14s lỗi: ${e.message}")
                 return
@@ -126,7 +126,8 @@ object ThoiGianGoi {
 
     /** Khi bắt đầu cuộc gọi mới: nếu 14s do tự động đặt thì khôi phục. */
     fun tuDongKhoiPhuc(ctx: Context) {
-        if (!tuDong(ctx) || !dangApDung(ctx)) return
+        // Chỉ khi « Gọi 3 cuộc 3 » đang bật: chế độ này quyết định trạng thái 14s
+        if (!ctx.goiBaCuoc3 || !dangApDung(ctx)) return
         try {
             khoiPhuc(ctx)
         } catch (e: Exception) {
