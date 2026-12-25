@@ -23,6 +23,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.TextView
+import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ListView
 import java.text.Collator
@@ -73,6 +76,14 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
     }
     private val ds = ListView(ctx)
 
+    // Chữ cái to hiện giữa danh sách khi đang kéo cột chữ
+    private val chuTo = TextView(ctx).apply {
+        textSize = 44f
+        gravity = Gravity.CENTER
+        visibility = View.GONE
+    }
+    private val cotChu = ThanhChuCai(ctx, ::nhayToi) { chuTo.visibility = View.GONE }
+
     val view: LinearLayout = ctx.cot().apply {
         setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(12))
         isFocusableInTouchMode = true
@@ -80,7 +91,15 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         addView(tongSo, -1, -2)
         addView(oTim, -1, -2)
         addView(trong, -1, -2)
-        addView(ds, LinearLayout.LayoutParams(-1, 0, 1f))
+        val hangDs = ctx.hang().apply {
+            addView(ds, LinearLayout.LayoutParams(0, -1, 1f))
+            addView(cotChu, LinearLayout.LayoutParams(ctx.dp(28), -1))
+        }
+        val khung = FrameLayout(ctx).apply {
+            addView(hangDs, FrameLayout.LayoutParams(-1, -1))
+            addView(chuTo, FrameLayout.LayoutParams(ctx.dp(88), ctx.dp(88), Gravity.CENTER))
+        }
+        addView(khung, LinearLayout.LayoutParams(-1, 0, 1f))
     }
 
     init {
@@ -138,6 +157,18 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         }
     }
 
+    /** Nhảy tới liên hệ đầu tiên của chữ đã chọn; chữ đó không có ai thì tới chữ kế tiếp. */
+    private fun nhayToi(muc: Int) {
+        chuTo.text = ThanhChuCai.MUC[muc]
+        chuTo.setTextColor(NEON)
+        chuTo.background = ctx.khungNeon(NEON, NEN_PHIM, 18)
+        chuTo.visibility = View.VISIBLE
+        var i = dangHien.indexOfFirst { thuTu(it.ten) == muc }
+        if (i < 0) i = dangHien.indexOfFirst { thuTu(it.ten) > muc }
+        if (i < 0) i = dangHien.lastIndex
+        if (i >= 0) ds.setSelection(i)
+    }
+
     private fun loc() {
         val tu = boDau(oTim.text.toString().trim())
         // Chỉ so theo số khi người dùng gõ toàn chữ số và dấu trong số điện thoại
@@ -175,6 +206,13 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         fun nhom(s: String): Int {
             val c = s.firstOrNull() ?: return 2
             return if (c.isLetter()) 0 else if (c.isDigit()) 1 else 2
+        }
+
+        // Vị trí của tên trong cột chữ: Á, Ă, Â tính là A; Đ tính là D
+        fun thuTu(ten: String): Int = when (nhom(ten)) {
+            0 -> (boDau(ten.take(1)).firstOrNull() ?: 'z').code.minus('a'.code).coerceIn(0, 25)
+            1 -> 26
+            else -> 27
         }
 
         fun boDau(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
