@@ -26,3 +26,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    implementation("androidx.viewpager:viewpager:1.0.0")
+}

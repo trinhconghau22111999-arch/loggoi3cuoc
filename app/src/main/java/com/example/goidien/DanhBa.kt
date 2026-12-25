@@ -1,0 +1,108 @@
+package com.example.goidien
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.widget.ArrayAdapter
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ListView
+import java.text.Collator
+import java.text.Normalizer
+import java.util.Locale
+
+/** Trang danh bạ: ô tìm tên/số ở trên, danh sách A-Z, rồi đến số và ký tự khác. */
+class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
+
+    private class Muc(val ten: String, val so: String) {
+        val tenTim = boDau(ten)
+        val soTim = chuanSo(so)
+    }
+
+    private var tatCa = listOf<Muc>()
+    private var dangHien = listOf<Muc>()
+
+    val oTim = EditText(ctx).apply {
+        hint = "Nhập tên hoặc số"
+        textSize = 20f
+        isSingleLine = true
+        inputType = InputType.TYPE_CLASS_TEXT
+    }
+    private val trong = ctx.chu("", 16f)
+    private val ds = ListView(ctx)
+
+    val view: LinearLayout = ctx.cot().apply {
+        setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(12))
+        isFocusableInTouchMode = true
+        addView(oTim, -1, -2)
+        addView(trong, -1, -2)
+        addView(ds, LinearLayout.LayoutParams(-1, 0, 1f))
+    }
+
+    init {
+        ds.setOnItemClickListener { _, _, i, _ -> chon(dangHien[i].so) }
+        oTim.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) = loc()
+        })
+    }
+
+    fun tai() {
+        if (ctx.checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            trong.text = "Chưa được cấp quyền đọc danh bạ"
+            trong.visibility = android.view.View.VISIBLE
+            return
+        }
+        val kq = mutableListOf<Muc>()
+        ctx.contentResolver.query(
+            Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER), null, null, null
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val so = c.getString(1) ?: continue
+                kq.add(Muc(c.getString(0)?.trim().orEmpty().ifEmpty { so }, so))
+            }
+        }
+        val soSanh = Collator.getInstance(Locale("vi", "VN"))
+        tatCa = kq.distinctBy { it.ten to it.soTim }.sortedWith(
+            Comparator<Muc> { x, y ->
+                val n = nhom(x.ten) - nhom(y.ten)
+                if (n != 0) n else soSanh.compare(x.ten, y.ten)
+            }
+        )
+        loc()
+    }
+
+    private fun loc() {
+        val tu = boDau(oTim.text.toString().trim())
+        // Chỉ so theo số khi người dùng gõ toàn chữ số và dấu trong số điện thoại
+        val so = if (tu.all { it.isDigit() || it in " +.-()" }) chuanSo(tu) else ""
+        dangHien = tatCa.filter {
+            it.tenTim.contains(tu) || (so.isNotEmpty() && it.soTim.contains(so))
+        }
+        ds.adapter = ArrayAdapter(ctx, android.R.layout.simple_list_item_1, dangHien.map { "${it.ten}\n${it.so}" })
+        trong.text = "Không có liên hệ nào"
+        trong.visibility = if (dangHien.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+    }
+
+    private companion object {
+        // 0: chữ cái, 1: chữ số, 2: ký tự khác
+        fun nhom(s: String): Int {
+            val c = s.firstOrNull() ?: return 2
+            return if (c.isLetter()) 0 else if (c.isDigit()) 1 else 2
+        }
+
+        fun boDau(s: String) = Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "")
+            .replace('đ', 'd')
+
+        fun chuanSo(s: String): String {
+            val so = s.filter { it.isDigit() || it == '+' }
+            return if (so.startsWith("+84")) "0" + so.substring(3) else so
+        }
+    }
+}

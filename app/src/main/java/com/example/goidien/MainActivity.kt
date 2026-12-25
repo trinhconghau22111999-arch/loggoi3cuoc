@@ -17,10 +17,15 @@ import android.text.InputType
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.ListView
 import android.widget.Toast
+import androidx.viewpager.widget.PagerAdapter
+import androidx.viewpager.widget.ViewPager
 
 class MainActivity : Activity() {
 
@@ -28,6 +33,8 @@ class MainActivity : Activity() {
     private lateinit var lichSu: ListView
     private val soTrongLichSu = mutableListOf<String>()
     private lateinit var hangGoi: android.widget.LinearLayout
+    private lateinit var trang: ViewPager
+    private lateinit var danhBa: DanhBa
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,7 +73,33 @@ class MainActivity : Activity() {
         goc.addView(hangGoi)
         veNutGoi()
 
-        setContentView(goc)
+        danhBa = DanhBa(this) { so ->
+            edtSo.setText(so)
+            edtSo.setSelection(edtSo.text.length)
+            trang.currentItem = 0
+        }
+        // Vuốt sang trái để mở danh bạ
+        val cacTrang = listOf<View>(goc, danhBa.view)
+        trang = ViewPager(this)
+        trang.adapter = object : PagerAdapter() {
+            override fun getCount() = cacTrang.size
+            override fun isViewFromObject(view: View, o: Any) = view === o
+            override fun instantiateItem(container: ViewGroup, position: Int): Any {
+                container.addView(cacTrang[position])
+                return cacTrang[position]
+            }
+            override fun destroyItem(container: ViewGroup, position: Int, o: Any) =
+                container.removeView(o as View)
+        }
+        trang.addOnPageChangeListener(object : ViewPager.SimpleOnPageChangeListener() {
+            override fun onPageSelected(position: Int) {
+                if (position == 0) {
+                    getSystemService(InputMethodManager::class.java)
+                        .hideSoftInputFromWindow(trang.windowToken, 0)
+                }
+            }
+        })
+        setContentView(trang)
         nhanSo(intent)
         xinLamMacDinh()
     }
@@ -80,6 +113,7 @@ class MainActivity : Activity() {
         super.onResume()
         veNutGoi()
         taiLichSu()
+        danhBa.tai()
     }
 
     /** Nhận số từ app khác: link tel:, nút Chia sẻ, hoặc menu bôi đen văn bản. */
@@ -96,6 +130,7 @@ class MainActivity : Activity() {
         } else {
             edtSo.setText(so)
             edtSo.setSelection(edtSo.text.length)
+            trang.currentItem = 0
         }
     }
 
@@ -131,7 +166,8 @@ class MainActivity : Activity() {
         val ds = mutableListOf(
             Manifest.permission.CALL_PHONE,
             Manifest.permission.READ_CALL_LOG,
-            Manifest.permission.READ_PHONE_STATE
+            Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.READ_CONTACTS
         )
         if (Build.VERSION.SDK_INT >= 33) ds.add(Manifest.permission.POST_NOTIFICATIONS)
         val thieu = ds.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
@@ -142,6 +178,7 @@ class MainActivity : Activity() {
         super.onRequestPermissionsResult(code, quyen, kq)
         veNutGoi()
         taiLichSu()
+        danhBa.tai()
     }
 
     // ---- Gọi và lịch sử ----
