@@ -1,58 +1,169 @@
 package com.example.goidien
 
+import android.Manifest
 import android.app.Activity
-import android.content.ActivityNotFoundException
+import android.app.role.RoleManager
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import android.widget.Button
+import android.provider.CallLog
+import android.telecom.TelecomManager
+import android.text.InputType
+import android.text.format.DateFormat
+import android.text.format.DateUtils
+import android.view.Gravity
+import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.ListView
 import android.widget.Toast
 
 class MainActivity : Activity() {
 
     private lateinit var edtSo: EditText
+    private lateinit var lichSu: ListView
+    private val soTrongLichSu = mutableListOf<String>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
+        val goc = cot().apply { setPadding(dp(12), dp(12), dp(12), dp(12)) }
 
-        edtSo = findViewById(R.id.edtSo)
+        lichSu = ListView(this)
+        lichSu.setOnItemClickListener { _, _, i, _ -> edtSo.setText(soTrongLichSu[i]) }
+        goc.addView(lichSu, android.widget.LinearLayout.LayoutParams(-1, 0, 1f))
 
-        // Nhận số từ link tel: của app khác
-        intent?.data?.takeIf { it.scheme == "tel" }?.let { edtSo.setText(it.schemeSpecificPart) }
+        edtSo = EditText(this).apply {
+            hint = "Nhập số"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            inputType = InputType.TYPE_CLASS_PHONE
+            showSoftInputOnFocus = false
+        }
+        goc.addView(edtSo, -1, -2)
 
-        findViewById<Button>(R.id.btnDan).setOnClickListener {
-            val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-            val raw = cb.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
-            val so = trichSo(raw)
-            if (so.isEmpty()) {
-                Toast.makeText(this, "Không tìm thấy số trong nội dung đã copy", Toast.LENGTH_SHORT).show()
-            } else {
-                edtSo.setText(so)
-            }
+        for (dong in listOf("123", "456", "789", "*0#")) {
+            val h = hang()
+            for (k in dong) h.addView(nut(k.toString()) { chen(k.toString()) }, deu(60))
+            goc.addView(h)
         }
 
-        // Mở trình gọi điện của máy với số đã điền sẵn
-        findViewById<Button>(R.id.btnGoi).setOnClickListener {
-            val so = edtSo.text.toString().trim()
-            if (so.isEmpty()) return@setOnClickListener
-            try {
-                startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", so, null)))
-            } catch (e: ActivityNotFoundException) {
-                Toast.makeText(this, "Máy không có ứng dụng gọi điện", Toast.LENGTH_SHORT).show()
-            }
+        val duoi = hang()
+        duoi.addView(nut("Dán") { dan() }, deu(64))
+        duoi.addView(nut("Gọi", XANH) { goi() }, deu(64))
+        val xoa = nut("Xoá") {
+            val s = edtSo.text
+            if (s.isNotEmpty()) s.delete(s.length - 1, s.length)
         }
+        xoa.setOnLongClickListener { edtSo.text.clear(); true }
+        duoi.addView(xoa, deu(64))
+        goc.addView(duoi)
+
+        setContentView(goc)
+        nhanSo(intent)
+        xinLamMacDinh()
     }
 
-    // Lấy số điện thoại đầu tiên trong chuỗi, bỏ "(0)", khoảng trắng và dấu gạch
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        nhanSo(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        taiLichSu()
+    }
+
+    private fun nhanSo(i: Intent?) {
+        i?.data?.takeIf { it.scheme == "tel" }?.let { edtSo.setText(it.schemeSpecificPart) }
+    }
+
+    private fun chen(k: String) {
+        val viTri = edtSo.selectionStart.coerceAtLeast(0)
+        edtSo.text.insert(viTri, k)
+    }
+
+    private fun dan() {
+        val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val raw = cb.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() ?: ""
+        val so = trichSo(raw)
+        if (so.isEmpty()) bao("Không tìm thấy số trong nội dung đã copy") else edtSo.setText(so)
+    }
+
+    // Lấy số điện thoại đầu tiên trong đoạn văn bản, đổi +84 thành 0
     private fun trichSo(raw: String): String {
-        val sach = raw.replace(Regex("\\(\\s*0\\s*\\)"), "")
-        val m = Regex("\\+?[0-9][0-9 .\\-]{6,}[0-9]").find(sach) ?: return ""
-        var out = m.value.filter { it.isDigit() || it == '+' }
-        if (out.startsWith("+84")) out = "0" + out.substring(3)
-        return out
+        val m = Regex("\\+?\\d[\\d .()-]{6,}\\d").find(raw) ?: return ""
+        val so = m.value.filter { it.isDigit() || it == '+' }
+        return if (so.startsWith("+84")) "0" + so.substring(3) else so
     }
+
+    // ---- Ứng dụng gọi mặc định và quyền ----
+
+    private fun xinLamMacDinh() {
+        val rm = getSystemService(RoleManager::class.java)
+        if (rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
+            startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), 1)
+        } else {
+            xinQuyen()
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 1) xinQuyen()
+    }
+
+    private fun xinQuyen() {
+        val ds = mutableListOf(Manifest.permission.CALL_PHONE, Manifest.permission.READ_CALL_LOG)
+        if (Build.VERSION.SDK_INT >= 33) ds.add(Manifest.permission.POST_NOTIFICATIONS)
+        val thieu = ds.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (thieu.isNotEmpty()) requestPermissions(thieu.toTypedArray(), 2)
+    }
+
+    override fun onRequestPermissionsResult(code: Int, quyen: Array<out String>, kq: IntArray) {
+        super.onRequestPermissionsResult(code, quyen, kq)
+        taiLichSu()
+    }
+
+    // ---- Gọi và lịch sử ----
+
+    private fun goi() {
+        val so = edtSo.text.toString().trim()
+        if (so.isEmpty()) return
+        if (checkSelfPermission(Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+            xinQuyen()
+            return
+        }
+        getSystemService(TelecomManager::class.java).placeCall(Uri.fromParts("tel", so, null), Bundle())
+    }
+
+    /** Đọc nhật ký cuộc gọi thật của máy. */
+    private fun taiLichSu() {
+        if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return
+        val dong = mutableListOf<String>()
+        soTrongLichSu.clear()
+        contentResolver.query(
+            CallLog.Calls.CONTENT_URI,
+            arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.DURATION, CallLog.Calls.TYPE),
+            null, null, CallLog.Calls.DATE + " DESC"
+        )?.use { c ->
+            while (c.moveToNext() && dong.size < 50) {
+                val so = c.getString(0) ?: ""
+                val loai = when (c.getInt(3)) {
+                    CallLog.Calls.OUTGOING_TYPE -> "Gọi đi"
+                    CallLog.Calls.INCOMING_TYPE -> "Gọi đến"
+                    CallLog.Calls.MISSED_TYPE -> "Gọi nhỡ"
+                    else -> "Khác"
+                }
+                val luc = DateFormat.format("dd/MM HH:mm", c.getLong(1))
+                soTrongLichSu.add(so)
+                dong.add("$so\n$loai • $luc • ${DateUtils.formatElapsedTime(c.getLong(2))}")
+            }
+        }
+        lichSu.adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, dong)
+    }
+
+    private fun bao(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
 }
