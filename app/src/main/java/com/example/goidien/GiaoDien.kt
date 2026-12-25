@@ -29,6 +29,12 @@ var Context.mauDaChon: Int
     get() = luu().getInt("mau", 0).coerceIn(0, CAC_MAU.lastIndex)
     set(v) = luu().edit().putInt("mau", v).apply()
 
+val CAC_TRANG_GOI = listOf("Mẫu 1 (mặc định)", "Mẫu 2 - xanh sáng", "Mẫu 3 - xám mờ")
+
+var Context.trangGoi: Int
+    get() = luu().getInt("trang_goi", 0).coerceIn(0, CAC_TRANG_GOI.lastIndex)
+    set(v) = luu().edit().putInt("trang_goi", v).apply()
+
 /** Mã để màn hình đang mở biết giao diện đã đổi. */
 fun Context.maGiaoDien() = mauDaChon * 2 + if (nenTrang) 1 else 0
 

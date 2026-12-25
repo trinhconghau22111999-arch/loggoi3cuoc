@@ -49,8 +49,20 @@ class CaiDatActivity : Activity() {
             recreate()
         }, khoang())
         goc.addView(nut("Đổi màu: ${CAC_MAU[mauDaChon].ten}") { chonMau() }, khoang())
+        goc.addView(nut("Trang gọi: ${CAC_TRANG_GOI[trangGoi]}") { chonTrangGoi() }, khoang())
         setContentView(goc)
         kiemTra()
+    }
+
+    private fun chonTrangGoi() {
+        AlertDialog.Builder(this)
+            .setTitle("Trang gọi")
+            .setSingleChoiceItems(CAC_TRANG_GOI.toTypedArray(), trangGoi) { hop, i ->
+                trangGoi = i
+                hop.dismiss()
+                recreate()
+            }
+            .show()
     }
 
     private fun chonMau() {

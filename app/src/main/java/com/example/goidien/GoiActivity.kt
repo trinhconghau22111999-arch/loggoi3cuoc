@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Typeface
+import android.widget.EditText
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
@@ -30,6 +32,8 @@ class GoiActivity : Activity() {
     private lateinit var goc: LinearLayout
     private var hienBanSo = false
     private var soDaBam = ""
+    private var mauChu = Color.WHITE // mẫu 2 nền sáng nên dùng chữ tối
+    private var kieu = 0 // 0, 1, 2 = trang gọi mẫu 1, 2, 3
     private var loaCho: Boolean? = null // trạng thái loa vừa bấm, hiện ngay không chờ hệ thống
     private var daVe: List<Any?>? = null
     private val boCho = Runnable {
@@ -86,42 +90,56 @@ class GoiActivity : Activity() {
         if (loaCho == loaThat) loaCho = null
         val loa = loaCho ?: loaThat
         // Không có gì đổi thì giữ nguyên nút, dựng lại giữa lúc đang chạm sẽ mất cú bấm
+        kieu = trangGoi
         val nay = listOf(
+            kieu, am?.route, am?.supportedRouteMask,
             call, call.state, call.details.connectTimeMillis, call.details.callCapabilities,
             call.details.handle, call.details.accountHandle, am?.isMuted, loa, hienBanSo, soDaBam
         )
         if (nay == daVe) return
         daVe = nay
         goc.removeAllViews()
-        val so = call.details.handle?.schemeSpecificPart ?: "Số ẩn"
+        apNen()
+        val soThat = call.details.handle?.schemeSpecificPart
+        val so = soThat ?: "Số ẩn"
 
         // Dòng tên phía trên số; chưa lưu danh bạ thì để trống
-        val ten = call.details.handle?.schemeSpecificPart?.let { timTenDanhBa(it).joinToString(" / ") }.orEmpty()
-        goc.addView(chuTrang(ten, 26f).apply {
+        val ten = soThat?.let { timTenDanhBa(it).joinToString(" / ") }.orEmpty()
+        val dongTen = chuGoi(ten, 26f).apply {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
-        }, -1, -2)
-        goc.addView(chuTrang(so, 40f), -1, -2)
-        soSim(call)?.let { n ->
-            goc.addView(chuTrang("$n", 12f).apply {
-                setPadding(dp(6), 0, dp(6), 0)
-                background = GradientDrawable().apply {
-                    setStroke(dp(1), Color.LTGRAY)
-                    cornerRadius = dp(3).toFloat()
-                }
-            }, LinearLayout.LayoutParams(-2, -2))
         }
-        if (call.state == Call.STATE_ACTIVE && call.details.connectTimeMillis > 0) {
-            goc.addView(Chronometer(this).apply {
-                base = SystemClock.elapsedRealtime() -
-                    (System.currentTimeMillis() - call.details.connectTimeMillis)
-                textSize = 20f
-                setTextColor(Color.WHITE)
-                setPadding(0, dp(10), 0, 0)
-                start()
-            }, LinearLayout.LayoutParams(-2, -2))
-        } else {
-            goc.addView(chuTrang(trangThai(call.state), 20f), -1, -2)
+        val nuoc = if (soThat != null && soThat.length >= 9 &&
+            (soThat.startsWith("0") || soThat.startsWith("+84"))
+        ) "Việt Nam" else ""
+        when (kieu) {
+            1 -> {
+                veTrangThai(call, 16f)
+                goc.addView(View(this), LinearLayout.LayoutParams(-1, dp(24)))
+                goc.addView(dongTen, -1, -2)
+                goc.addView(chuGoi(so, 38f).apply { setTypeface(null, Typeface.BOLD) }, -1, -2)
+                goc.addView(chuGoi(nuoc, 15f).apply { setPadding(0, 0, 0, 0) }, -1, -2)
+            }
+            2 -> {
+                goc.addView(dongTen, -1, -2)
+                goc.addView(chuGoi(tachSo(so), 36f), -1, -2)
+                goc.addView(chuGoi(nuoc, 15f).apply { setPadding(0, 0, 0, 0) }, -1, -2)
+                veTrangThai(call, 15f)
+            }
+            else -> {
+                goc.addView(dongTen, -1, -2)
+                goc.addView(chuGoi(so, 40f), -1, -2)
+                soSim(call)?.let { n ->
+                    goc.addView(chuGoi("$n", 12f).apply {
+                        setPadding(dp(6), 0, dp(6), 0)
+                        background = GradientDrawable().apply {
+                            setStroke(dp(1), Color.LTGRAY)
+                            cornerRadius = dp(3).toFloat()
+                        }
+                    }, LinearLayout.LayoutParams(-2, -2))
+                }
+                veTrangThai(call, 20f)
+            }
         }
 
         // Đẩy các nút xuống nửa dưới màn hình
@@ -139,6 +157,32 @@ class GoiActivity : Activity() {
         val dangGiu = call.state == Call.STATE_HOLDING
         val giuDuoc = dangGiu ||
             (call.state == Call.STATE_ACTIVE && call.details.can(Call.Details.CAPABILITY_HOLD))
+
+        if (kieu != 0) {
+            val nutLoa = tron(R.drawable.ic_loa_to, if (kieu == 1) "Loa" else "Loa ngoài", bat = loa) {
+                loaCho = !loa
+                goc.removeCallbacks(boCho)
+                goc.postDelayed(boCho, 2000)
+                CuocGoiService.dichVu?.setAudioRoute(
+                    if (loa) CallAudioState.ROUTE_WIRED_OR_EARPIECE else CallAudioState.ROUTE_SPEAKER
+                )
+                ve()
+            }
+            val nutMic = tron(
+                if (tatMic) R.drawable.ic_tat_mic else R.drawable.ic_mic,
+                if (kieu == 1) "Tắt âm" else "Tắt tiếng", bat = tatMic
+            ) { CuocGoiService.dichVu?.setMuted(!tatMic) }
+            val nutPhim = tron(R.drawable.ic_ban_so, "Bàn phím", bat = hienBanSo) {
+                hienBanSo = !hienBanSo
+                ve()
+            }
+            val nutKetThuc = tron(R.drawable.ic_ket_thuc, if (kieu == 1) "" else "Kết thúc", nen = DO) {
+                call.disconnect()
+            }
+            if (kieu == 1) veMau2(call, am, nutLoa, nutMic, nutPhim, nutKetThuc)
+            else veMau3(call, so, nutLoa, nutMic, nutPhim, nutKetThuc)
+            return
+        }
 
         if (hienBanSo) veBanSo(call) else {
             goc.addView(hangNut(
@@ -181,13 +225,120 @@ class GoiActivity : Activity() {
         ))
     }
 
+    /** Mẫu 2: các nút nằm trong một khung bo tròn mờ. */
+    private fun veMau2(call: Call, am: CallAudioState?, loa: View, mic: View, phim: View, ketThuc: View) {
+        val khung = cot().apply {
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            background = GradientDrawable().apply {
+                setColor(Color.argb(105, 255, 255, 255))
+                cornerRadius = dp(28).toFloat()
+            }
+        }
+        val coBt = am != null && am.supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH != 0
+        val dangBt = am?.route == CallAudioState.ROUTE_BLUETOOTH
+        if (hienBanSo) veBanSo(call, khung) else {
+            khung.addView(hangNut(
+                tron(R.drawable.ic_ghi_am, "Ghi", mo = true) {
+                    bao("Android không cho app bên ngoài ghi âm cuộc gọi")
+                },
+                tron(R.drawable.ic_video, "Gọi video", mo = true) { bao("App chưa hỗ trợ gọi video") },
+                tron(R.drawable.ic_bluetooth, "Bluetooth", bat = dangBt, mo = !coBt) {
+                    if (coBt) CuocGoiService.dichVu?.setAudioRoute(
+                        if (dangBt) CallAudioState.ROUTE_WIRED_OR_EARPIECE else CallAudioState.ROUTE_BLUETOOTH
+                    ) else bao("Chưa kết nối tai nghe Bluetooth")
+                }
+            ))
+        }
+        khung.addView(hangNut(loa, mic, phim))
+        khung.addView(hangNut(View(this), ketThuc, View(this)))
+        goc.addView(khung, -1, -2)
+    }
+
+    /** Mẫu 3: lưới nút tròn mờ ba hàng. */
+    private fun veMau3(call: Call, so: String, loa: View, mic: View, phim: View, ketThuc: View) {
+        if (hienBanSo) veBanSo(call) else {
+            goc.addView(hangNut(
+                tron(R.drawable.ic_ghi_am, "Ghi", mo = true) {
+                    bao("Android không cho app bên ngoài ghi âm cuộc gọi")
+                },
+                tron(R.drawable.ic_tro_ly, "Trợ lý cuộc gọi AI", mo = true) { bao("App chưa có trợ lý AI") },
+                tron(R.drawable.ic_them_goi, "Thêm cuộc gọi", mo = call.state != Call.STATE_ACTIVE) {
+                    if (call.state == Call.STATE_ACTIVE) moBanPhim()
+                }
+            ))
+            goc.addView(hangNut(
+                tron(R.drawable.ic_ghi_chu, "Ghi chú") { ghiChu(so) },
+                mic,
+                tron(R.drawable.ic_them, "Thêm") { menuThem(so) }
+            ))
+        }
+        goc.addView(hangNut(phim, ketThuc, loa))
+    }
+
+    /** Ghi chú riêng cho từng số, lưu trong máy. */
+    private fun ghiChu(so: String) {
+        val kho = getSharedPreferences("ghi_chu", MODE_PRIVATE)
+        val o = EditText(this).apply {
+            setText(kho.getString(so, ""))
+            hint = "Nội dung ghi chú"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Ghi chú cho $so")
+            .setView(o)
+            .setPositiveButton("Lưu") { _, _ -> kho.edit().putString(so, o.text.toString()).apply() }
+            .setNegativeButton("Huỷ", null)
+            .show()
+    }
+
+    private fun veTrangThai(call: Call, co: Float) {
+        if (call.state == Call.STATE_ACTIVE && call.details.connectTimeMillis > 0) {
+            goc.addView(Chronometer(this).apply {
+                base = SystemClock.elapsedRealtime() -
+                    (System.currentTimeMillis() - call.details.connectTimeMillis)
+                textSize = co
+                setTextColor(mauChu)
+                setPadding(0, dp(10), 0, 0)
+                start()
+            }, LinearLayout.LayoutParams(-2, -2))
+        } else {
+            goc.addView(chuGoi(trangThai(call.state), co), -1, -2)
+        }
+    }
+
+    /** Nền và màu chữ theo trang gọi đã chọn. */
+    @Suppress("DEPRECATION")
+    private fun apNen() {
+        mauChu = if (kieu == 1) Color.rgb(15, 25, 50) else Color.WHITE
+        fun loang(vararg mau: Int) = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, mau)
+        goc.background = when (kieu) {
+            1 -> loang(Color.rgb(190, 208, 230), Color.rgb(60, 160, 240), Color.rgb(20, 60, 215))
+            2 -> loang(Color.rgb(128, 135, 162), Color.rgb(78, 80, 98), Color.rgb(122, 134, 165))
+            else -> NenMo()
+        }
+        window.statusBarColor = when (kieu) {
+            1 -> Color.rgb(190, 208, 230)
+            2 -> Color.rgb(128, 135, 162)
+            else -> Color.rgb(18, 18, 28)
+        }
+        window.navigationBarColor = when (kieu) {
+            1 -> Color.rgb(20, 60, 215)
+            2 -> Color.rgb(122, 134, 165)
+            else -> Color.rgb(18, 18, 28)
+        }
+        window.decorView.systemUiVisibility = if (kieu == 1) View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR else 0
+    }
+
+    /** 0965257030 -> 0965 257 030 */
+    private fun tachSo(so: String) =
+        if (so.length == 10 && so.all { it.isDigit() }) "${so.take(4)} ${so.substring(4, 7)} ${so.substring(7)}" else so
+
     /** Bàn phím gửi âm phím trong cuộc gọi (bấm 1, 2... khi gọi tổng đài). */
-    private fun veBanSo(call: Call) {
-        goc.addView(chuTrang(soDaBam, 26f), -1, -2)
+    private fun veBanSo(call: Call, vao: LinearLayout = goc) {
+        vao.addView(chuGoi(soDaBam, 26f), -1, -2)
         for (dong in listOf("123", "456", "789", "*0#")) {
             val h = hang()
             for (k in dong) {
-                h.addView(chuTrang(k.toString(), 28f).apply {
+                h.addView(chuGoi(k.toString(), 28f).apply {
                     setOnClickListener {
                         call.playDtmfTone(k)
                         postDelayed({ call.stopDtmfTone() }, 200)
@@ -196,12 +347,12 @@ class GoiActivity : Activity() {
                     }
                 }, LinearLayout.LayoutParams(0, dp(58), 1f))
             }
-            goc.addView(h)
+            vao.addView(h)
         }
     }
 
-    private fun chuTrang(noiDung: String, co: Float): TextView = chu(noiDung, co).apply {
-        setTextColor(Color.WHITE)
+    private fun chuGoi(noiDung: String, co: Float): TextView = chu(noiDung, co).apply {
+        setTextColor(mauChu)
         gravity = Gravity.CENTER
     }
 
@@ -214,19 +365,19 @@ class GoiActivity : Activity() {
         val vong = FrameLayout(context).apply {
             val hinhTron = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                setColor(nen ?: if (bat) Color.WHITE else Color.argb(28, 255, 255, 255))
-                if (nen == null) setStroke(dp(1), Color.argb(60, 255, 255, 255))
+                setColor(nen ?: if (bat) Color.WHITE else Color.argb(if (kieu == 1) 0 else 28, 255, 255, 255))
+                if (nen == null && kieu != 1) setStroke(dp(1), Color.argb(60, 255, 255, 255))
             }
             background = RippleDrawable(ColorStateList.valueOf(Color.argb(80, 255, 255, 255)), hinhTron, null)
             contentDescription = nhan
             addView(ImageView(context).apply {
                 setImageResource(hinh)
-                imageTintList = ColorStateList.valueOf(if (bat) Color.rgb(20, 20, 40) else Color.WHITE)
+                imageTintList = ColorStateList.valueOf(if (bat) Color.rgb(20, 20, 40) else if (nen != null) Color.WHITE else mauChu)
             }, FrameLayout.LayoutParams(dp(32), dp(32), Gravity.CENTER))
             setOnClickListener { bam() }
         }
         addView(vong, LinearLayout.LayoutParams(dp(72), dp(72)))
-        addView(chuTrang(nhan, 13f).apply {
+        addView(chuGoi(nhan, 13f).apply {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         }, LinearLayout.LayoutParams(-1, -2))
