@@ -13,7 +13,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.provider.CallLog
-import android.provider.ContactsContract.PhoneLookup
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.TextView
@@ -305,17 +304,7 @@ class MainActivity : Activity() {
         if (dangNhap && oTimSo.hasFocus()) thoiTim()
         vungLichSu.visibility = if (dangNhap) View.GONE else View.VISIBLE
         tenDanhBa.visibility = if (dangNhap) View.VISIBLE else View.GONE
-        tenDanhBa.text = if (dangNhap) timTen(so) else ""
-    }
-
-    private fun timTen(so: String): String {
-        if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) return ""
-        val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(so))
-        val ten = linkedSetOf<String>() // một số có thể lưu dưới nhiều tên
-        contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)?.use { c ->
-            while (c.moveToNext()) c.getString(0)?.let { ten.add(it) }
-        }
-        return ten.joinToString("\n")
+        tenDanhBa.text = if (dangNhap) timTenDanhBa(so).joinToString("\n") else ""
     }
 
     /** Danh sách SIM gọi được; rỗng nếu chưa có quyền đọc trạng thái máy. */

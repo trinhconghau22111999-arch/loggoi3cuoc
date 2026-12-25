@@ -65,6 +65,12 @@ class GoiActivity : Activity() {
         goc.removeAllViews()
         val so = call.details.handle?.schemeSpecificPart ?: "Số ẩn"
 
+        // Dòng tên phía trên số; chưa lưu danh bạ thì để trống
+        val ten = call.details.handle?.schemeSpecificPart?.let { timTenDanhBa(it).joinToString(" / ") }.orEmpty()
+        goc.addView(chuTrang(ten, 26f).apply {
+            maxLines = 1
+            ellipsize = android.text.TextUtils.TruncateAt.END
+        }, -1, -2)
         goc.addView(chuTrang(so, 40f), -1, -2)
         soSim(call)?.let { n ->
             goc.addView(chuTrang("$n", 12f).apply {
@@ -111,7 +117,7 @@ class GoiActivity : Activity() {
                 tron(R.drawable.ic_ghi_am, "Bắt đầu ghi âm", mo = true) {
                     bao("Android không cho app bên ngoài ghi âm cuộc gọi")
                 },
-                tron(R.drawable.ic_tat_mic, "Im lặng", bat = tatMic) {
+                tron(if (tatMic) R.drawable.ic_tat_mic else R.drawable.ic_mic, "Im lặng", bat = tatMic) {
                     CuocGoiService.dichVu?.setMuted(!tatMic)
                 },
                 tron(R.drawable.ic_giu, "Giữ", bat = dangGiu, mo = !giuDuoc) {

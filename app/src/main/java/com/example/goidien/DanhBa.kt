@@ -3,6 +3,8 @@ package com.example.goidien
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.ContactsContract.PhoneLookup
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.text.Editable
 import android.text.InputType
@@ -19,6 +21,19 @@ import android.widget.ListView
 import java.text.Collator
 import java.text.Normalizer
 import java.util.Locale
+
+/** Các tên đã lưu cho số này; rỗng nếu chưa lưu hoặc chưa có quyền đọc danh bạ. */
+fun Context.timTenDanhBa(so: String): List<String> {
+    if (so.isEmpty() || checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+        return emptyList()
+    }
+    val uri = Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(so))
+    val ten = linkedSetOf<String>() // một số có thể lưu dưới nhiều tên
+    contentResolver.query(uri, arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)?.use { c ->
+        while (c.moveToNext()) c.getString(0)?.let { ten.add(it) }
+    }
+    return ten.toList()
+}
 
 /** Trang danh bạ: ô tìm tên/số ở trên, danh sách A-Z, rồi đến số và ký tự khác. */
 class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
