@@ -369,7 +369,7 @@ class MainActivity : Activity() {
         val dangNhap = so.isNotEmpty()
         hienHangSo()
         if (dangNhap && oTimSo.hasFocus()) thoiTim()
-        vungLichSu.visibility = if (dangNhap || goiBaCuoc3) View.GONE else View.VISIBLE // Gọi 3 cuộc 3: không lộ lịch sử
+        vungLichSu.visibility = if (dangNhap) View.GONE else View.VISIBLE
         hangTieuDe.visibility = vungLichSu.visibility // kết quả tra cứu nằm sát trên cùng
         vungTraCuu.visibility = if (dangNhap) View.VISIBLE else View.GONE
         val kq = if (dangNhap) danhBa.timTheoSo(so) else emptyList()
@@ -407,8 +407,7 @@ class MainActivity : Activity() {
         val so = edtSo.text.toString().trim()
         if (so.isEmpty()) {
             // Lần bấm đầu chỉ điền số vừa gọi đi gần nhất, bấm thêm lần nữa mới gọi
-            // Gọi 3 cuộc 3: không điền số gọi gần nhất để không lộ lịch sử
-            if (!goiBaCuoc3) nhatKy.firstOrNull { it.loai == CallLog.Calls.OUTGOING_TYPE && it.so.isNotEmpty() }?.let {
+            nhatKy.firstOrNull { it.loai == CallLog.Calls.OUTGOING_TYPE && it.so.isNotEmpty() }?.let {
                 edtSo.setText(it.so)
                 edtSo.setSelection(edtSo.text.length)
                 thoiTim()
