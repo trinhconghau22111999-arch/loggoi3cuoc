@@ -17,13 +17,13 @@ var Context.goiBaCuoc2: Boolean
     set(v) = getSharedPreferences("xuong_app", Context.MODE_PRIVATE).edit().putBoolean("goi_3_cuoc_2", v).apply()
 
 /**
- * [Bản 2] Gọi tối đa 3 cuộc thật, mỗi cuộc để đổ chuông khoảng 20 giây, cuộc trước kết thúc thì gọi lại ngay (sau 50 ms).
+ * [Bản 2] Gọi tối đa 3 cuộc thật, mỗi cuộc để đổ chuông khoảng 10 giây, cuộc trước kết thúc thì gọi lại ngay (sau 50 ms).
  * Dừng ngay khi bên kia bắt máy, người dùng tự cúp, gặp lỗi mạng hoặc có cuộc gọi khác.
  */
 @SuppressLint("StaticFieldLeak", "MissingPermission") // chỉ giữ applicationContext
 object GoiLai2 {
     const val TONG = 3
-    private const val DO_CHUONG = 20_000L
+    private const val DO_CHUONG = 10_000L
     private const val NGHI = 50L
 
     var lan = 0
