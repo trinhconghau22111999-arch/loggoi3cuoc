@@ -123,8 +123,8 @@ class CaiDatActivity : Activity() {
             tinNhanSan = oTin.text.toString().trim()
             Toast.makeText(this, if (tinNhanSan.isEmpty()) "Đã xoá tin soạn sẵn" else "Đã lưu tin soạn sẵn", Toast.LENGTH_SHORT).show()
         }, khoang())
-        // Dưới cùng: thời gian đổ chuông của "Log ảo 14s" (Gọi 3 cuộc 3)
-        goc.addView(chu("Thời gian đổ chuông (Log ảo 14s)", 20f).apply { kieuTieuDe() }, khoang())
+        // Dưới cùng: thời gian đổ chuông dùng chung cho "Log ảo Chặn số" và "Log ảo 14s"
+        goc.addView(chu("Thời gian đổ chuông (Log ảo)", 20f).apply { kieuTieuDe() }, khoang())
         goc.addView(nut(if (doChuongMs == 100L) "Đổ chuông: 100ms" else "Đổ chuông: 400ms") {
             doChuongMs = if (doChuongMs == 100L) 400L else 100L
             recreate()
