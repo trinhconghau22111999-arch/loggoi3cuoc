@@ -102,8 +102,30 @@ object ThoiGianGoi {
         datTuDong(ctx, false)
     }
 
-    /** Khi một chuỗi « 3 cuộc 3 » kết thúc: đặt 14s tự động, lặp lại mỗi chuỗi cho đến khi tắt chế độ. */
-    fun tuDongDat(ctx: Context) {
+    /**
+     * Chờ đến khi máy ghi cuộc gọi vừa kết thúc vào nhật ký (kiểm tra mỗi 100 ms, tối đa 3 giây).
+     * Nếu đã có ngay thì không chờ.
+     */
+    private fun choGhiNhat(ctx: Context, thoiDiemCuoc: Long) {
+        val han = System.currentTimeMillis() + 3000
+        while (true) {
+            val co = runCatching {
+                ctx.contentResolver.query(
+                    CallLog.Calls.CONTENT_URI,
+                    arrayOf(CallLog.Calls._ID),
+                    "${CallLog.Calls.DATE} >= ?",
+                    arrayOf((thoiDiemCuoc - 5000).toString()),
+                    null
+                )?.use { it.count > 0 } ?: false
+            }.getOrDefault(false)
+            if (co || System.currentTimeMillis() > han) return
+            Thread.sleep(100)
+        }
+    }
+
+    /** Khi một chuỗi « 3 cuộc 3 » kết thúc: đặt 14s ngay khi nhật ký có cuộc gọi đó, lặp lại mỗi chuỗi. */
+    fun tuDongDat(ctx: Context, thoiDiemCuoc: Long) {
+        choGhiNhat(ctx, thoiDiemCuoc)
         if (dangApDung(ctx)) {
             // Còn bản lưu từ lần trước (kể cả đặt bằng tay): trả về gốc trước khi đặt lại, không lưu nhầm giá 14s
             try {

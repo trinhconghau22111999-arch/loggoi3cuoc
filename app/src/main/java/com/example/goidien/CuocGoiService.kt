@@ -17,6 +17,7 @@ class CuocGoiService : InCallService() {
         var capNhat: (() -> Unit)? = null
         var trangGoiDangMo = false
         var luotCuoc = 0L // tăng mỗi khi có cuộc gọi mới, để biết có cuộc mới chen vào không
+        var thoiDiemCuoc = 0L // lúc cuộc gọi gần nhất được thêm vào
     }
 
     private val thanhNoi by lazy { ThanhNoi(this) }
@@ -43,6 +44,7 @@ class CuocGoiService : InCallService() {
     override fun onCallAdded(call: Call) {
         dichVu = this
         luotCuoc++
+        thoiDiemCuoc = System.currentTimeMillis()
         val app = applicationContext
         Thread { ThoiGianGoi.tuDongKhoiPhuc(app) }.start() // cuộc mới bắt đầu thì tắt 14s tự động
         cuocGoi = call
@@ -64,10 +66,10 @@ class CuocGoiService : InCallService() {
         if (calls.none { it != call } && !GoiLai3.dangChay && applicationContext.goiBaCuoc3) {
             val app = applicationContext
             val mocLuot = luotCuoc
+            val tu = thoiDiemCuoc
             Thread {
-                Thread.sleep(2000)
-                // Chỉ đặt nếu trong lúc chờ không có cuộc gọi mới nào bắt đầu
-                if (luotCuoc == mocLuot && !GoiLai3.dangChay) ThoiGianGoi.tuDongDat(app)
+                // Chỉ đặt nếu không có cuộc gọi mới nào bắt đầu
+                if (luotCuoc == mocLuot && !GoiLai3.dangChay) ThoiGianGoi.tuDongDat(app, tu)
             }.start()
         }
         cuocGoi = calls.lastOrNull()
