@@ -251,7 +251,8 @@ class MainActivity : Activity() {
         })
         setContentView(trang)
         nhanSo(intent)
-        xinLamMacDinh()
+        // Chỉ hỏi khi mở app, không lặp lại lúc màn hình được dựng lại
+        if (savedInstanceState == null) xinLamMacDinh()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -334,7 +335,14 @@ class MainActivity : Activity() {
     private fun xinLamMacDinh() {
         val rm = getSystemService(RoleManager::class.java)
         if (rm.isRoleAvailable(RoleManager.ROLE_DIALER) && !rm.isRoleHeld(RoleManager.ROLE_DIALER)) {
-            startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), 1)
+            // Đã có quyền Điện thoại mà chưa là mặc định: mở trang thông tin ứng dụng của app
+            if (checkSelfPermission(Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+                )
+            } else {
+                startActivityForResult(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER), 1)
+            }
         } else {
             xinQuyen()
         }
