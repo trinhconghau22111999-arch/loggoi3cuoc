@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.provider.CallLog
@@ -24,6 +25,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.Toast
 import androidx.viewpager.widget.PagerAdapter
@@ -96,10 +98,16 @@ class MainActivity : Activity() {
         }
         xoa.setOnLongClickListener { edtSo.text.clear(); true }
 
-        // Ô nhập số và nút x nằm cùng một dòng
-        val dongSo = hang().apply { gravity = Gravity.CENTER_VERTICAL }
-        dongSo.addView(edtSo, android.widget.LinearLayout.LayoutParams(0, -2, 1f))
-        dongSo.addView(xoa, android.widget.LinearLayout.LayoutParams(dp(64), dp(60)))
+        // Nút x nằm ngay trong ô nhập số, không có nền
+        xoa.background = null
+        xoa.stateListAnimator = null
+        xoa.setTextColor(Color.GRAY)
+        xoa.textSize = 24f
+        // chừa hai bên bằng nhau để số vẫn ở giữa và không đè lên nút x
+        edtSo.setPadding(dp(56), edtSo.paddingTop, dp(56), edtSo.paddingBottom)
+        val dongSo = FrameLayout(this)
+        dongSo.addView(edtSo, FrameLayout.LayoutParams(-1, -2))
+        dongSo.addView(xoa, FrameLayout.LayoutParams(dp(56), dp(52), Gravity.END or Gravity.CENTER_VERTICAL))
         banPhim.addView(dongSo)
 
         for (dong in listOf("123", "456", "789", "*0#")) {
