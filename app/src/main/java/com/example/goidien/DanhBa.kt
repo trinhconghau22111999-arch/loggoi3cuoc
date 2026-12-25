@@ -15,6 +15,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextWatcher
 import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
@@ -129,6 +130,7 @@ class DanhBa(private val ctx: Context, private val chon: (String) -> Unit) {
         val dong = dangHien.map {
             SpannableString("${it.ten}\n${it.so}").apply {
                 setSpan(AbsoluteSizeSpan(21, true), 0, it.ten.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(ForegroundColorSpan(NEON), 0, it.ten.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(AbsoluteSizeSpan(16, true), it.ten.length, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
