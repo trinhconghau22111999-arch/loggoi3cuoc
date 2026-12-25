@@ -16,6 +16,7 @@ class CuocGoiService : InCallService() {
         var cuocGoi: Call? = null
         var capNhat: (() -> Unit)? = null
         var trangGoiDangMo = false
+        var luotCuoc = 0L // tăng mỗi khi có cuộc gọi mới, để biết có cuộc mới chen vào không
     }
 
     private val thanhNoi by lazy { ThanhNoi(this) }
@@ -41,6 +42,7 @@ class CuocGoiService : InCallService() {
 
     override fun onCallAdded(call: Call) {
         dichVu = this
+        luotCuoc++
         val app = applicationContext
         Thread { ThoiGianGoi.tuDongKhoiPhuc(app) }.start() // cuộc mới bắt đầu thì tắt 14s tự động
         cuocGoi = call
@@ -61,9 +63,11 @@ class CuocGoiService : InCallService() {
         // Hết một chuỗi « 3 cuộc 3 » (không còn cuộc nào khác): tự đặt 14s sau khi máy ghi nhật ký
         if (calls.none { it != call } && !GoiLai3.dangChay && applicationContext.goiBaCuoc3) {
             val app = applicationContext
+            val mocLuot = luotCuoc
             Thread {
                 Thread.sleep(2000)
-                if (cuocGoi == null) ThoiGianGoi.tuDongDat(app)
+                // Chỉ đặt nếu trong lúc chờ không có cuộc gọi mới nào bắt đầu
+                if (luotCuoc == mocLuot && !GoiLai3.dangChay) ThoiGianGoi.tuDongDat(app)
             }.start()
         }
         cuocGoi = calls.lastOrNull()

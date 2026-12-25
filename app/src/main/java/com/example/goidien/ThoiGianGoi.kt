@@ -2,7 +2,10 @@ package com.example.goidien
 
 import android.content.ContentProviderOperation
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.provider.CallLog
+import android.widget.Toast
 import java.io.File
 import java.io.IOException
 
@@ -99,14 +102,35 @@ object ThoiGianGoi {
         datTuDong(ctx, false)
     }
 
-    /** Khi một chuỗi « 3 cuộc 3 » kết thúc: đặt 14s tự động. */
+    /** Khi một chuỗi « 3 cuộc 3 » kết thúc: đặt 14s tự động, lặp lại mỗi chuỗi cho đến khi tắt chế độ. */
     fun tuDongDat(ctx: Context) {
-        if (dangApDung(ctx)) return
-        runCatching { apDung(ctx, true) }
+        if (dangApDung(ctx)) {
+            if (!tuDong(ctx)) return // người dùng đã tự đặt bằng tay thì không đụng vào
+            try {
+                khoiPhuc(ctx) // còn sót từ lần trước: trả về gốc trước khi đặt lại, không lưu nhầm giá 14s
+            } catch (e: Exception) {
+                baoLoi(ctx, "Tự đặt 14s lỗi: ${e.message}")
+                return
+            }
+        }
+        try {
+            apDung(ctx, true)
+        } catch (e: Exception) {
+            baoLoi(ctx, "Tự đặt 14s lỗi: ${e.message}")
+        }
+    }
+
+    private fun baoLoi(ctx: Context, s: String) {
+        Handler(Looper.getMainLooper()).post { Toast.makeText(ctx, s, Toast.LENGTH_LONG).show() }
     }
 
     /** Khi bắt đầu cuộc gọi mới: nếu 14s do tự động đặt thì khôi phục. */
     fun tuDongKhoiPhuc(ctx: Context) {
-        if (tuDong(ctx) && dangApDung(ctx)) runCatching { khoiPhuc(ctx) }
+        if (!tuDong(ctx) || !dangApDung(ctx)) return
+        try {
+            khoiPhuc(ctx)
+        } catch (e: Exception) {
+            baoLoi(ctx, "Khôi phục thời gian lỗi: ${e.message}")
+        }
     }
 }
