@@ -82,7 +82,7 @@ class CaiDatActivity : Activity() {
         )
         val daDoi = fileGoc().exists()
         goc.addView(
-            nut(if (daDoi) "Khôi phục thời gian gọi" else "Đặt thời gian gọi về 0", if (daDoi) null else DO) {
+            nut(if (daDoi) "Khôi phục thời gian gọi" else "Đặt thời gian gọi về 14s", if (daDoi) null else DO) {
                 datThoiGianVe0()
             }, khoang()
         )
@@ -92,7 +92,7 @@ class CaiDatActivity : Activity() {
 
     private fun fileGoc() = java.io.File(filesDir, "thoi_gian_goc.txt")
 
-    /** Bấm lần đầu: lưu thời gian gốc ra file rồi đặt về 0. Bấm lần sau: khôi phục từ file đó. */
+    /** Bấm lần đầu: lưu thời gian gốc ra file rồi đặt về 14s. Bấm lần sau: khôi phục từ file đó. */
     private fun datThoiGianVe0() {
         if (fileGoc().exists()) {
             khoiPhucThoiGian()
@@ -104,9 +104,9 @@ class CaiDatActivity : Activity() {
             return
         }
         AlertDialog.Builder(this)
-            .setMessage("Đặt thời gian của toàn bộ cuộc gọi về 0? Thời gian gốc sẽ được lưu, bấm lại nút này để khôi phục.")
+            .setMessage("Đặt thời gian của toàn bộ cuộc gọi về 14s? Thời gian gốc sẽ được lưu, bấm lại nút này để khôi phục.")
             .setNegativeButton("Huỷ", null)
-            .setPositiveButton("Đặt về 0") { _, _ ->
+            .setPositiveButton("Đặt về 14s") { _, _ ->
                 thread {
                     try {
                         val goc = StringBuilder()
@@ -126,11 +126,11 @@ class CaiDatActivity : Activity() {
 
                         val so = contentResolver.update(
                             CallLog.Calls.CONTENT_URI,
-                            ContentValues().apply { put(CallLog.Calls.DURATION, 0) },
+                            ContentValues().apply { put(CallLog.Calls.DURATION, 14) },
                             null, null
                         )
                         runOnUiThread {
-                            Toast.makeText(this, "Đã đặt $so cuộc gọi về 0", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this, "Đã đặt $so cuộc gọi về 14s", Toast.LENGTH_LONG).show()
                             recreate()
                         }
                     } catch (e: Exception) {
