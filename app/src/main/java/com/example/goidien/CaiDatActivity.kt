@@ -5,6 +5,11 @@ import android.app.AlertDialog
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.app.PendingIntent
+import android.Manifest
+import android.content.ContentValues
+import android.content.pm.PackageManager
+import android.provider.CallLog
+import android.widget.Toast
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.graphics.Color
@@ -74,8 +79,43 @@ class CaiDatActivity : Activity() {
                 recreate()
             }, khoang()
         )
+        goc.addView(nut("Đặt thời gian gọi về 0", DO) { datThoiGianVe0() }, khoang())
         setContentView(ScrollView(this).apply { addView(goc) })
         kiemTra()
+    }
+
+    /** Đặt thời gian (DURATION) của mọi cuộc gọi trong nhật ký của máy về 0. */
+    private fun datThoiGianVe0() {
+        if (checkSelfPermission(Manifest.permission.WRITE_CALL_LOG) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.WRITE_CALL_LOG), 7)
+            Toast.makeText(this, "Cấp quyền ghi nhật ký cuộc gọi, rồi bấm lại", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setMessage("Đặt thời gian của toàn bộ cuộc gọi về 0? Thao tác này không hoàn tác được.")
+            .setNegativeButton("Huỷ", null)
+            .setPositiveButton("Đặt về 0") { _, _ ->
+                thread {
+                    val kq = try {
+                        contentResolver.update(
+                            CallLog.Calls.CONTENT_URI,
+                            ContentValues().apply { put(CallLog.Calls.DURATION, 0) },
+                            null, null
+                        ).toString()
+                    } catch (e: SecurityException) {
+                        null
+                    }
+                    runOnUiThread {
+                        Toast.makeText(
+                            this,
+                            if (kq != null) "Đã đặt $kq cuộc gọi về 0"
+                            else "Chưa đủ quyền: hãy đặt app làm ứng dụng gọi điện mặc định",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+            .show()
     }
 
     private fun chonTrangGoi() {
