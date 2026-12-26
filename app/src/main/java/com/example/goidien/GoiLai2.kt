@@ -18,14 +18,14 @@ var Context.goiBaCuoc2: Boolean
 
 /**
  * [Bản 2] Gọi tối đa 3 cuộc thật, mỗi cuộc để đổ chuông 1 giây kể từ lúc cuộc gọi được xác nhận,
- * cuộc trước kết thúc thì gọi lại ngay (sau 50 ms).
+ * cuộc trước kết thúc thì gọi lại ngay (sau 200 ms).
  * Dừng ngay khi bên kia bắt máy, người dùng tự cúp, gặp lỗi mạng hoặc có cuộc gọi khác.
  */
 @SuppressLint("StaticFieldLeak", "MissingPermission") // chỉ giữ applicationContext
 object GoiLai2 {
     const val TONG = 3
     private const val DO_CHUONG = 1_000L
-    private const val NGHI = 50L
+    private const val NGHI = 200L
 
     var lan = 0
         private set
