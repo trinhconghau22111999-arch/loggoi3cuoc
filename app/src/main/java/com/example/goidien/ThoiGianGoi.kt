@@ -2,12 +2,15 @@ package com.example.goidien
 
 import android.content.ContentProviderOperation
 import android.content.Context
+import android.database.ContentObserver
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.provider.CallLog
 import android.widget.Toast
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Đặt thời lượng của cuộc gọi gần nhất mỗi số về 14s, lưu thời lượng gốc để khôi phục.
@@ -106,32 +109,57 @@ object ThoiGianGoi {
         datTuDong(ctx, false)
     }
 
+    // Luồng riêng để xử lý nhật ký, không chạy trên luồng giao diện
+    private val luongNhatKy = HandlerThread("thoi-gian-goi").apply { start() }
+    private val handler = Handler(luongNhatKy.looper)
+
+    /** Có dòng nhật ký của cuộc gọi kết thúc tại thời điểm tu chưa? (một truy vấn, không dò lặp) */
+    private fun coGhiNhat(ctx: Context, tu: Long): Boolean = runCatching {
+        ctx.contentResolver.query(
+            CallLog.Calls.CONTENT_URI,
+            arrayOf(CallLog.Calls._ID),
+            "${CallLog.Calls.DATE} >= ?",
+            arrayOf((tu - 5000).toString()),
+            null
+        )?.use { it.count > 0 } ?: false
+    }.getOrDefault(false)
+
     /**
-     * Chờ đến khi máy ghi cuộc gọi vừa kết thúc vào nhật ký (kiểm tra mỗi 100 ms, tối đa 3 giây).
-     * Nếu đã có ngay thì không chờ.
+     * Một lần chờ ghi nhật ký: không dò theo thời gian, mà đợi chính sự thay đổi của nhật ký.
+     * Có dòng mới thì đặt 14s ngay. Nếu máy không ghi gì trong 10 giây thì vẫn đặt để không bị kẹt.
      */
-    private fun choGhiNhat(ctx: Context, thoiDiemCuoc: Long) {
-        val han = System.currentTimeMillis() + 3000
-        while (true) {
-            val co = runCatching {
-                ctx.contentResolver.query(
-                    CallLog.Calls.CONTENT_URI,
-                    arrayOf(CallLog.Calls._ID),
-                    "${CallLog.Calls.DATE} >= ?",
-                    arrayOf((thoiDiemCuoc - 5000).toString()),
-                    null
-                )?.use { it.count > 0 } ?: false
-            }.getOrDefault(false)
-            if (co || System.currentTimeMillis() > han) return
-            Thread.sleep(100)
+    private class ChoGhi(val ctx: Context, val tu: Long) {
+        val daXong = AtomicBoolean(false)
+        lateinit var quanSat: ContentObserver
+        val hetHan = Runnable { ketThuc() }
+
+        fun batDau() {
+            quanSat = object : ContentObserver(handler) {
+                override fun onChange(selfChange: Boolean) {
+                    if (coGhiNhat(ctx, tu)) ketThuc()
+                }
+            }
+            ctx.contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, quanSat)
+            if (coGhiNhat(ctx, tu)) ketThuc() else handler.postDelayed(hetHan, 10_000)
+        }
+
+        fun ketThuc() {
+            if (!daXong.compareAndSet(false, true)) return
+            ctx.contentResolver.unregisterContentObserver(quanSat)
+            handler.removeCallbacks(hetHan)
+            apDungNgam(ctx)
         }
     }
 
-    /** Khi một chuỗi « 3 cuộc 3 » kết thúc: đặt 14s ngay khi nhật ký có cuộc gọi đó, lặp lại mỗi chuỗi. */
+    /** Khi một chuỗi « 3 cuộc 3 » kết thúc: đặt 14s ngay khi nhật ký thay đổi, lặp lại mỗi chuỗi. */
     fun tuDongDat(ctx: Context, thoiDiemCuoc: Long) {
-        choGhiNhat(ctx, thoiDiemCuoc)
+        val app = ctx.applicationContext
+        handler.post { ChoGhi(app, thoiDiemCuoc).batDau() }
+    }
+
+    /** Đặt 14s: nếu còn bản lưu cũ thì khôi phục trước, để không lưu nhầm giá 14s làm giá gốc. */
+    private fun apDungNgam(ctx: Context) {
         if (dangApDung(ctx)) {
-            // Còn bản lưu từ lần trước (kể cả đặt bằng tay): trả về gốc trước khi đặt lại, không lưu nhầm giá 14s
             try {
                 khoiPhuc(ctx)
             } catch (e: Exception) {
