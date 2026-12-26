@@ -15,6 +15,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.provider.CallLog
+import android.os.Looper
+import android.os.Handler
+import android.database.ContentObserver
 import android.text.Editable
 import android.text.TextWatcher
 import android.widget.TextView
@@ -280,6 +283,21 @@ class MainActivity : Activity() {
         }
     }
 
+    // Tự làm mới lịch sử khi nhật ký thay đổi (kể cả khi 14s vừa được đặt tự động)
+    private val handlerNhatKy = Handler(Looper.getMainLooper())
+    private val taiNhatKyTre = Runnable { taiLichSu() }
+    private val quanSatNhatKy = object : ContentObserver(handlerNhatKy) {
+        override fun onChange(selfChange: Boolean) {
+            handlerNhatKy.removeCallbacks(taiNhatKyTre)
+            handlerNhatKy.postDelayed(taiNhatKyTre, 300) // gom các thay đổi liên tiếp thành một lần tải
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        contentResolver.unregisterContentObserver(quanSatNhatKy)
+    }
+
     override fun onResume() {
         super.onResume()
         if (daDungMa != maGiaoDien()) {
@@ -290,6 +308,9 @@ class MainActivity : Activity() {
         taiLichSu()
         danhBa.tai()
         hienTenDanhBa() // danh bạ có thể vừa được sửa
+        if (checkSelfPermission(Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED) {
+            contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, quanSatNhatKy)
+        }
         xinHienThanhNoi()
     }
 
