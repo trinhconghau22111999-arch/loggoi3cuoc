@@ -27,23 +27,49 @@ fun Context.luuSoNhap(luc: Long, soThat: String, hienThi: String) {
     p.edit().putStringSet(TEN_KHOA_SO, giu.toSet()).apply()
 }
 
-/** Số đã hiện trên màn hình cho cuộc gọi đi gần nhất với [luc] mà số thật sự được quay trùng [so], nếu có. */
-private fun Context.soNhapKhop(luc: Long, so: String): String? {
-    val ds = getSharedPreferences(TEN_LUU_SO, Context.MODE_PRIVATE)
-        .getStringSet(TEN_KHOA_SO, null) ?: return null
-    return ds.mapNotNull { s ->
-        val p = s.split('|', limit = 3)
-        if (p.size < 3) return@mapNotNull null
-        val t = p[0].toLongOrNull() ?: return@mapNotNull null
-        val soThat = p[1]
-        val hienThi = p[2]
-        if (abs(t - luc) <= SAI_LECH_MS && cungSo(soThat, so)) Pair(abs(t - luc), hienThi) else null
-    }.minByOrNull { it.first }?.second
+private class GhiSo(val t: Long, val soThat: String, val hienThi: String)
+
+/** Đọc toàn bộ ghi số đã lưu một lần, sắp theo thời gian để tra nhanh. */
+private fun Context.docGhiSo(): List<GhiSo> =
+    (getSharedPreferences(TEN_LUU_SO, Context.MODE_PRIVATE).getStringSet(TEN_KHOA_SO, null) ?: emptySet())
+        .mapNotNull { s ->
+            val p = s.split('|', limit = 3)
+            if (p.size < 3) return@mapNotNull null
+            val t = p[0].toLongOrNull() ?: return@mapNotNull null
+            GhiSo(t, p[1], p[2])
+        }
+        .sortedBy { it.t }
+
+/** Số đã hiện lúc gọi cho cuộc đi có thời điểm [luc] và số [so]: tra nhị phân theo khoảng thời gian. */
+private fun List<GhiSo>.soHienKhop(luc: Long, so: String): String? {
+    var lo = 0
+    var hi = size
+    val tu = luc - SAI_LECH_MS
+    while (lo < hi) {
+        val mid = (lo + hi) ushr 1
+        if (this[mid].t < tu) lo = mid + 1 else hi = mid
+    }
+    var tot: GhiSo? = null
+    var lechTot = Long.MAX_VALUE
+    var i = lo
+    while (i < size && this[i].t <= luc + SAI_LECH_MS) {
+        val g = this[i]
+        if (cungSo(g.soThat, so)) {
+            val lech = abs(g.t - luc)
+            if (lech < lechTot) {
+                lechTot = lech
+                tot = g
+            }
+        }
+        i++
+    }
+    return tot?.hienThi
 }
 
 /** Đọc nhật ký cuộc gọi, mới nhất trước. Cuộc gọi đi hiện số đã nhập. Cần quyền READ_CALL_LOG. */
 fun Context.docNhatKy(): List<CuocGoi> {
     val kq = mutableListOf<CuocGoi>()
+    val ghiSo = docGhiSo() // đọc một lần cho cả danh sách, không đọc lại cho từng dòng
     contentResolver.query(
         CallLog.Calls.CONTENT_URI,
         arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.DURATION, CallLog.Calls.TYPE),
@@ -53,7 +79,7 @@ fun Context.docNhatKy(): List<CuocGoi> {
             val so = c.getString(1) ?: ""
             val luc = c.getLong(2)
             val loai = c.getInt(4)
-            val hien = if (loai == CallLog.Calls.OUTGOING_TYPE && so.isNotEmpty()) soNhapKhop(luc, so) ?: so else so
+            val hien = if (loai == CallLog.Calls.OUTGOING_TYPE && so.isNotEmpty()) ghiSo.soHienKhop(luc, so) ?: so else so
             kq.add(CuocGoi(c.getLong(0), hien, luc, c.getLong(3), loai))
         }
     }
