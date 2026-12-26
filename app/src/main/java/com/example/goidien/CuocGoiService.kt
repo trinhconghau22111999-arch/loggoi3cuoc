@@ -99,7 +99,8 @@ class CuocGoiService : InCallService() {
                 if (luotCuoc == mocLuot && !GoiLai3.dangChay) ThoiGianGoi.tuDongDat(app, tu)
             }.start()
         }
-        cuocGoi = calls.lastOrNull { it != call } // không giữ lại cuộc vừa kết thúc
+        // không giữ lại cuộc vừa kết thúc hoặc cuộc đang ngắt, để màn gọi biết là đã hết
+        cuocGoi = calls.lastOrNull { it != call && it.state != Call.STATE_DISCONNECTED && it.state != Call.STATE_DISCONNECTING }
         if (cuocGoi == null) getSystemService(NotificationManager::class.java).cancel(1)
         veThanh()
         capNhat?.invoke()
