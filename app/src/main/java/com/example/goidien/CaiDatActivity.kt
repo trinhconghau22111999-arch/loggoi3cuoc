@@ -30,6 +30,8 @@ private const val LINK_APK = "https://github.com/$KHO/releases/latest/download/x
 private const val VIEC_CAI = "com.example.goidien.KET_QUA_CAI"
 
 /** Cài đặt: xem phiên bản, kiểm tra bản mới nhất và cập nhật đè lên. */
+private const val KHOA_VI_TRI_CUON = "cai_dat_vi_tri_cuon"
+
 class CaiDatActivity : Activity() {
 
     private companion object {
@@ -41,6 +43,13 @@ class CaiDatActivity : Activity() {
     private var linkApk: String? = null
 
     private val banDangDung by lazy { packageManager.getPackageInfo(packageName, 0).longVersionCode }
+
+    private var cuon: ScrollView? = null
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        cuon?.let { outState.putInt(KHOA_VI_TRI_CUON, it.scrollY) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         apGiaoDien()
@@ -123,7 +132,11 @@ class CaiDatActivity : Activity() {
             tinNhanSan = oTin.text.toString().trim()
             Toast.makeText(this, if (tinNhanSan.isEmpty()) "Đã xoá tin soạn sẵn" else "Đã lưu tin soạn sẵn", Toast.LENGTH_SHORT).show()
         }, khoang())
-        setContentView(ScrollView(this).apply { addView(goc) })
+        cuon = ScrollView(this).apply { addView(goc) }
+        setContentView(cuon)
+        // Đổi cài đặt xong màn hình được dựng lại: giữ nguyên vị trí cuộn, không kéo lên đầu
+        val viTri = savedInstanceState?.getInt(KHOA_VI_TRI_CUON, 0) ?: 0
+        if (viTri > 0) cuon?.post { cuon?.scrollTo(0, viTri) }
         kiemTra()
     }
 
