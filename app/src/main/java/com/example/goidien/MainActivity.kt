@@ -192,8 +192,13 @@ class MainActivity : Activity() {
             showSoftInputOnFocus = false
         }
         val xoa = nut("x") {
-            val s = oDangGo().text
-            if (s.isNotEmpty()) s.delete(s.length - 1, s.length)
+            // Xoá ký tự ngay bên trái con trỏ (hoặc đoạn đang chọn), không phải ký tự cuối cùng
+            val o = oDangGo()
+            val a = o.selectionStart
+            val b = o.selectionEnd
+            if (a < 0) return@nut
+            if (a != b) o.text.delete(minOf(a, b), maxOf(a, b))
+            else if (a > 0) o.text.delete(a - 1, a)
         }
         xoa.setOnLongClickListener { oDangGo().text.clear(); true }
 
